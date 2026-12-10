@@ -1,0 +1,34 @@
+.register-container {
+    max-width: 480px;
+    margin: 20px auto;
+}
+
+.auth-card {
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 28px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.form-divider {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    margin: 18px 0;
+}
+
+/* Show custom security question box only when "other" is selected (no JS needed) */
+.custom-question-group {
+    display: none;
+}
+
+form:has(select[name="security_question_choice"] option[value="other"]:checked) .custom-question-group {
+    display: block;
+}
+
+.auth-links {
+    margin-top: 16px;
+    font-size: 0.88rem;
+    color: #6b7280;
+}
+

@@ -1,0 +1,37 @@
+.courses-layout {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.course-card,
+.course-table-card {
+    margin-bottom: 0;
+}
+
+.section-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.section-toolbar .section-title {
+    margin-bottom: 0;
+}
+
+.course-description {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+    .courses-layout {
+        grid-template-columns: 1fr;
+    }
+}
+

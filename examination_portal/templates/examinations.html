@@ -1,215 +1,194 @@
 {% extends "base.html" %}
 {% block title %}Examinations - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/examinations.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">Manage Examinations &amp; Rubrics</h2>
-    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+<header class="section-header">
+    <h2 class="page-title">Manage Examinations &amp; Rubrics</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+</header>
 
-<div class="row g-4 mb-4">
-    <!-- Add or Edit Examination Form -->
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="h5 mb-3">
-                    {% if edit_exam %}Edit Examination{% else %}Create Examination{% endif %}
-                </h3>
-                {% if courses %}
-                    <form method="POST" action="{% if edit_exam %}{{ url_for('admin_edit_examination', exam_id=edit_exam.id) }}{% else %}{{ url_for('admin_examinations') }}{% endif %}">
-                        <div class="mb-3">
-                            <label for="course_id" class="form-label">Course</label>
-                            <select class="form-select" id="course_id" name="course_id" required>
-                                <option value="">-- Select Course --</option>
-                                {% for c in courses %}
-                                    <option value="{{ c.id }}" {% if edit_exam and edit_exam.course_id == c.id %}selected{% endif %}>
-                                        {{ c.code }} - {{ c.name }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label for="title" class="form-label">Examination Title</label>
-                            <input type="text" class="form-control" id="title" name="title" value="{{ edit_exam.title if edit_exam else '' }}" placeholder="e.g. Final Viva" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="description" class="form-label">Description</label>
-                            <textarea class="form-control" id="description" name="description" rows="2">{{ edit_exam.description if edit_exam and edit_exam.description else '' }}</textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label for="booking_deadline" class="form-label">Booking / Cancel Deadline</label>
-                            <input type="datetime-local" class="form-control" id="booking_deadline" name="booking_deadline"
-                                   value="{{ edit_exam.booking_deadline.strftime('%Y-%m-%dT%H:%M') if edit_exam and edit_exam.booking_deadline else '' }}">
-                        </div>
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" id="slot_creation_open" name="slot_creation_open" {% if edit_exam and edit_exam.slot_creation_open %}checked{% endif %}>
-                            <label class="form-check-label" for="slot_creation_open">Open Examiner Slot Creation</label>
-                        </div>
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" id="booking_open" name="booking_open" {% if edit_exam and edit_exam.booking_open %}checked{% endif %}>
-                            <label class="form-check-label" for="booking_open">Open Student Booking</label>
-                        </div>
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="checkbox" id="results_published" name="results_published" {% if edit_exam and edit_exam.results_published %}checked{% endif %}>
-                            <label class="form-check-label" for="results_published">Publish Results</label>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary w-100">
-                                {% if edit_exam %}Save Changes{% else %}Create Examination{% endif %}
-                            </button>
-                            {% if edit_exam %}
-                                <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary">Cancel</a>
-                            {% endif %}
-                        </div>
-                    </form>
-                {% else %}
-                    <p class="text-muted mb-0">
-                        Please <a href="{{ url_for('admin_courses') }}">create a course</a> first before creating an examination.
-                    </p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    <!-- Examinations Table -->
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="h5 mb-0">All Examinations ({{ examinations|length }})</h3>
-                    <form method="GET" action="{{ url_for('admin_examinations') }}" class="d-flex gap-2">
-                        <input type="text" class="form-control form-control-sm" name="q" value="{{ search_query }}" placeholder="Search exams...">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
-                    </form>
-                </div>
-
-                {% if examinations %}
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Examination</th>
-                                    <th>Controls</th>
-                                    <th>Setup</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for exam in examinations %}
-                                    <tr>
-                                        <td>
-                                            <strong>{{ exam.title }}</strong>
-                                            <div class="small text-muted">{{ exam.course.code }} - {{ exam.course.name }}</div>
-                                            {% if exam.booking_deadline %}
-                                                <div class="small text-muted">Deadline: {{ exam.booking_deadline.strftime('%Y-%m-%d %H:%M') }}</div>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='slot_creation_open') }}" class="mb-1">
-                                                <button type="submit" class="btn btn-sm {% if exam.slot_creation_open %}btn-success{% else %}btn-outline-secondary{% endif %}">
-                                                    Slots: {{ 'Open' if exam.slot_creation_open else 'Closed' }}
-                                                </button>
-                                            </form>
-                                            <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='booking_open') }}" class="mb-1">
-                                                <button type="submit" class="btn btn-sm {% if exam.booking_open %}btn-success{% else %}btn-outline-secondary{% endif %}">
-                                                    Booking: {{ 'Open' if exam.booking_open else 'Closed' }}
-                                                </button>
-                                            </form>
-                                            <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='results_published') }}">
-                                                <button type="submit" class="btn btn-sm {% if exam.results_published %}btn-info text-dark{% else %}btn-outline-secondary{% endif %}">
-                                                    Results: {{ 'Published' if exam.results_published else 'Hidden' }}
-                                                </button>
-                                            </form>
-                                        </td>
-                                        <td class="small">
-                                            <div>Examiners: {{ exam.examiner_assignments|length }}</div>
-                                            <div>Rubrics: {{ exam.rubrics|length }}</div>
-                                            <a href="{{ url_for('admin_examinations', manage_id=exam.id) }}" class="btn btn-sm btn-outline-dark mt-1">
-                                                Rubrics &amp; Examiners
-                                            </a>
-                                        </td>
-                                        <td class="text-end">
-                                            <a href="{{ url_for('admin_examinations', edit_id=exam.id) }}" class="btn btn-sm btn-outline-primary mb-1">Edit</a>
-                                            <form method="POST" action="{{ url_for('admin_delete_examination', exam_id=exam.id) }}" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger mb-1">Delete</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% else %}
-                    <p class="text-muted mb-0">No examinations created yet.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Manage Assigned Examiners & Rubrics for Selected Examination -->
-{% if manage_exam %}
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm border-primary">
-            <div class="card-body">
-                <h3 class="h5 mb-3">Assigned Examiners: {{ manage_exam.title }}</h3>
-                <form method="POST" action="{{ url_for('admin_assign_examiner', exam_id=manage_exam.id) }}" class="d-flex gap-2 mb-3">
-                    <select class="form-select" name="examiner_id" required>
-                        <option value="">-- Select Approved Examiner --</option>
-                        {% for ex in approved_examiners %}
-                            <option value="{{ ex.id }}">{{ ex.full_name }} ({{ ex.email }})</option>
+<div class="examinations-layout">
+    <section class="section-card exam-form-card">
+        <h3 class="section-title">
+            {% if edit_exam %}Edit Examination{% else %}Create Examination{% endif %}
+        </h3>
+        {% if courses %}
+            <form method="POST" action="{% if edit_exam %}{{ url_for('admin_edit_examination', exam_id=edit_exam.id) }}{% else %}{{ url_for('admin_examinations') }}{% endif %}">
+                <div class="form-group">
+                    <label for="course_id" class="form-label">Course</label>
+                    <select class="form-select" id="course_id" name="course_id" required>
+                        <option value="">-- Select Course --</option>
+                        {% for c in courses %}
+                            <option value="{{ c.id }}" {% if edit_exam and edit_exam.course_id == c.id %}selected{% endif %}>
+                                {{ c.code }} - {{ c.name }}
+                            </option>
                         {% endfor %}
                     </select>
-                    <button type="submit" class="btn btn-primary">Assign</button>
-                </form>
-                <ul class="list-group list-group-flush">
-                    {% for item in manage_exam.examiner_assignments %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            <span>{{ item.examiner.full_name }} ({{ item.examiner.email }})</span>
-                            <form method="POST" action="{{ url_for('admin_remove_examiner', assignment_id=item.id) }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item px-0 text-muted">No examiners assigned yet.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-    </div>
+                </div>
+                <div class="form-group">
+                    <label for="title" class="form-label">Examination Title</label>
+                    <input type="text" class="form-input" id="title" name="title" value="{{ edit_exam.title if edit_exam else '' }}" placeholder="e.g. Final Viva" required>
+                </div>
+                <div class="form-group">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-textarea" id="description" name="description" rows="2">{{ edit_exam.description if edit_exam and edit_exam.description else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="booking_deadline" class="form-label">Booking / Cancel Deadline</label>
+                    <input type="datetime-local" class="form-input" id="booking_deadline" name="booking_deadline"
+                           value="{{ edit_exam.booking_deadline.strftime('%Y-%m-%dT%H:%M') if edit_exam and edit_exam.booking_deadline else '' }}">
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="slot_creation_open" name="slot_creation_open" {% if edit_exam and edit_exam.slot_creation_open %}checked{% endif %}>
+                    <label for="slot_creation_open">Open Examiner Slot Creation</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="booking_open" name="booking_open" {% if edit_exam and edit_exam.booking_open %}checked{% endif %}>
+                    <label for="booking_open">Open Student Booking</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="results_published" name="results_published" {% if edit_exam and edit_exam.results_published %}checked{% endif %}>
+                    <label for="results_published">Publish Results</label>
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="primary-button full-width-button">
+                        {% if edit_exam %}Save Changes{% else %}Create Examination{% endif %}
+                    </button>
+                    {% if edit_exam %}
+                        <a href="{{ url_for('admin_examinations') }}" class="secondary-button">Cancel</a>
+                    {% endif %}
+                </div>
+            </form>
+        {% else %}
+            <p class="muted-text">
+                Please <a href="{{ url_for('admin_courses') }}">create a course</a> first before creating an examination.
+            </p>
+        {% endif %}
+    </section>
 
-    <div class="col-md-6">
-        <div class="card shadow-sm border-primary">
-            <div class="card-body">
-                <h3 class="h5 mb-3">Examination Rubrics: {{ manage_exam.title }}</h3>
-                <form method="POST" action="{{ url_for('admin_add_rubric', exam_id=manage_exam.id) }}" class="row g-2 mb-3">
-                    <div class="col-7">
-                        <input type="text" class="form-control" name="criterion_name" placeholder="Criterion (e.g. Code Quality)" required>
-                    </div>
-                    <div class="col-3">
-                        <input type="number" class="form-control" name="max_marks" min="1" placeholder="Marks" required>
-                    </div>
-                    <div class="col-2">
-                        <button type="submit" class="btn btn-success w-100">Add</button>
-                    </div>
-                </form>
-                <ul class="list-group list-group-flush">
-                    {% for rubric in manage_exam.rubrics %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            <span>{{ rubric.criterion_name }} (Max: {{ rubric.max_marks }})</span>
-                            <form method="POST" action="{{ url_for('admin_delete_rubric', rubric_id=rubric.id) }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item px-0 text-muted">No rubric criteria added yet.</li>
-                    {% endfor %}
-                </ul>
-            </div>
+    <section class="section-card exam-table-card">
+        <div class="section-toolbar">
+            <h3 class="section-title">All Examinations ({{ examinations|length }})</h3>
+            <form method="GET" action="{{ url_for('admin_examinations') }}" class="search-form">
+                <input type="text" class="form-input" name="q" value="{{ search_query }}" placeholder="Search exams...">
+                <button type="submit" class="outline-button small-button">Search</button>
+            </form>
         </div>
-    </div>
+
+        {% if examinations %}
+            <div class="table-wrapper">
+                <table class="data-table exam-table">
+                    <thead>
+                        <tr>
+                            <th>Examination</th>
+                            <th>Controls</th>
+                            <th>Setup</th>
+                            <th class="actions-cell">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in examinations %}
+                            <tr>
+                                <td>
+                                    <strong>{{ exam.title }}</strong>
+                                    <div class="small-text muted-text">{{ exam.course.code }} - {{ exam.course.name }}</div>
+                                    {% if exam.booking_deadline %}
+                                        <div class="small-text muted-text">Deadline: {{ exam.booking_deadline.strftime('%Y-%m-%d %H:%M') }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="exam-controls">
+                                        <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='slot_creation_open') }}">
+                                            <button type="submit" class="small-button {% if exam.slot_creation_open %}success-button{% else %}secondary-button{% endif %}">
+                                                Slots: {{ 'Open' if exam.slot_creation_open else 'Closed' }}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='booking_open') }}">
+                                            <button type="submit" class="small-button {% if exam.booking_open %}success-button{% else %}secondary-button{% endif %}">
+                                                Booking: {{ 'Open' if exam.booking_open else 'Closed' }}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin_toggle_exam_flag', exam_id=exam.id, flag='results_published') }}">
+                                            <button type="submit" class="small-button {% if exam.results_published %}primary-button{% else %}secondary-button{% endif %}">
+                                                Results: {{ 'Published' if exam.results_published else 'Hidden' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                                <td class="small-text">
+                                    <div>Examiners: {{ exam.examiner_assignments|length }}</div>
+                                    <div>Rubrics: {{ exam.rubrics|length }}</div>
+                                    <a href="{{ url_for('admin_examinations', manage_id=exam.id) }}" class="secondary-button small-button">
+                                        Rubrics &amp; Examiners
+                                    </a>
+                                </td>
+                                <td class="actions-cell">
+                                    <a href="{{ url_for('admin_examinations', edit_id=exam.id) }}" class="outline-button small-button">Edit</a>
+                                    <form method="POST" action="{{ url_for('admin_delete_examination', exam_id=exam.id) }}" class="inline-form">
+                                        <button type="submit" class="danger-button small-button">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="muted-text">No examinations created yet.</p>
+        {% endif %}
+    </section>
+</div>
+
+{% if manage_exam %}
+<div class="manage-panels">
+    <section class="section-card manage-panel">
+        <h3 class="section-title">Assigned Examiners: {{ manage_exam.title }}</h3>
+        <form method="POST" action="{{ url_for('admin_assign_examiner', exam_id=manage_exam.id) }}" class="inline-add-form">
+            <select class="form-select" name="examiner_id" required>
+                <option value="">-- Select Approved Examiner --</option>
+                {% for ex in approved_examiners %}
+                    <option value="{{ ex.id }}">{{ ex.full_name }} ({{ ex.email }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="primary-button">Assign</button>
+        </form>
+        <ul class="simple-list">
+            {% for item in manage_exam.examiner_assignments %}
+                <li class="simple-list-item">
+                    <span>{{ item.examiner.full_name }} ({{ item.examiner.email }})</span>
+                    <form method="POST" action="{{ url_for('admin_remove_examiner', assignment_id=item.id) }}" class="inline-form">
+                        <button type="submit" class="danger-button small-button">Remove</button>
+                    </form>
+                </li>
+            {% else %}
+                <li class="simple-list-item muted-text">No examiners assigned yet.</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="section-card manage-panel">
+        <h3 class="section-title">Examination Rubrics: {{ manage_exam.title }}</h3>
+        <form method="POST" action="{{ url_for('admin_add_rubric', exam_id=manage_exam.id) }}" class="inline-add-form">
+            <input type="text" class="form-input" name="criterion_name" placeholder="Criterion (e.g. Code Quality)" required>
+            <input type="number" class="form-input marks-input" name="max_marks" min="1" placeholder="Marks" required>
+            <button type="submit" class="success-button">Add</button>
+        </form>
+        <ul class="simple-list">
+            {% for rubric in manage_exam.rubrics %}
+                <li class="simple-list-item">
+                    <span>{{ rubric.criterion_name }} (Max: {{ rubric.max_marks }})</span>
+                    <form method="POST" action="{{ url_for('admin_delete_rubric', rubric_id=rubric.id) }}" class="inline-form">
+                        <button type="submit" class="danger-button small-button">Delete</button>
+                    </form>
+                </li>
+            {% else %}
+                <li class="simple-list-item muted-text">No rubric criteria added yet.</li>
+            {% endfor %}
+        </ul>
+    </section>
 </div>
 {% endif %}
 {% endblock %}
-

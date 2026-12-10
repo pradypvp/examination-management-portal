@@ -1,0 +1,80 @@
+.slots-layout {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.slot-form-card,
+.slot-list-card {
+    margin-bottom: 0;
+}
+
+.time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.slot-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background-color: #ffffff;
+}
+
+.slot-card:last-child {
+    margin-bottom: 0;
+}
+
+.slot-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.slot-meta {
+    font-size: 0.86rem;
+    color: #6b7280;
+    margin-top: 4px;
+}
+
+.slot-divider {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    margin: 12px 0;
+}
+
+.booked-students-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.filter-bar {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1fr;
+    gap: 10px;
+    align-items: center;
+}
+
+.reschedule-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.reschedule-form .form-select {
+    min-width: 160px;
+}
+
+@media (max-width: 900px) {
+    .slots-layout,
+    .filter-bar {
+        grid-template-columns: 1fr;
+    }
+}
+

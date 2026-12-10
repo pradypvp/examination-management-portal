@@ -1,60 +1,60 @@
 {% extends "base.html" %}
 {% block title %}Register - Exam Portal{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h2 class="h4 mb-3">Create Account</h2>
-                <form method="POST" action="{{ url_for('register') }}">
-                    <div class="mb-3">
-                        <label for="full_name" class="form-label">Full Name</label>
-                        <input type="text" class="form-control" id="full_name" name="full_name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email" name="email" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" minlength="4" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="role" class="form-label">Register As</label>
-                        <select class="form-select" id="role" name="role" required>
-                            <option value="student">Student</option>
-                            <option value="examiner">Examiner (Requires Admin Approval)</option>
-                        </select>
-                    </div>
-                    <hr>
-                    <div class="mb-3">
-                        <label for="security_question_choice" class="form-label">Security Question</label>
-                        <select class="form-select" id="security_question_choice" name="security_question_choice" required>
-                            <option value="">-- Select a security question --</option>
-                            {% for q in security_questions %}
-                                <option value="{{ q }}">{{ q }}</option>
-                            {% endfor %}
-                            <option value="other">Custom question (Other)</option>
-                        </select>
-                    </div>
-                    <div class="mb-3 custom-question-group">
-                        <label for="custom_question" class="form-label">Your Custom Security Question</label>
-                        <input type="text" class="form-control" id="custom_question" name="custom_question" placeholder="Enter your own security question">
-                    </div>
-                    <div class="mb-3">
-                        <label for="security_answer" class="form-label">Security Answer</label>
-                        <input type="text" class="form-control" id="security_answer" name="security_answer" required>
-                        <div class="form-text">Used to recover your password if you forget it (not case-sensitive).</div>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">Register</button>
-                </form>
-                <p class="text-muted small mt-3 mb-0">
-                    Already have an account? <a href="{{ url_for('login') }}">Login here</a>.
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
 {% endblock %}
 
+{% block content %}
+<section class="register-container">
+    <div class="auth-card">
+        <h2 class="page-title">Create Account</h2>
+        <form method="POST" action="{{ url_for('register') }}">
+            <div class="form-group">
+                <label for="full_name" class="form-label">Full Name</label>
+                <input type="text" class="form-input" id="full_name" name="full_name" required>
+            </div>
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-input" id="email" name="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-input" id="password" name="password" minlength="4" required>
+            </div>
+            <div class="form-group">
+                <label for="role" class="form-label">Register As</label>
+                <select class="form-select" id="role" name="role" required>
+                    <option value="student">Student</option>
+                    <option value="examiner">Examiner (Requires Admin Approval)</option>
+                </select>
+            </div>
+
+            <hr class="form-divider">
+
+            <div class="form-group">
+                <label for="security_question_choice" class="form-label">Security Question</label>
+                <select class="form-select" id="security_question_choice" name="security_question_choice" required>
+                    <option value="">-- Select a security question --</option>
+                    {% for q in security_questions %}
+                        <option value="{{ q }}">{{ q }}</option>
+                    {% endfor %}
+                    <option value="other">Custom question (Other)</option>
+                </select>
+            </div>
+            <div class="form-group custom-question-group">
+                <label for="custom_question" class="form-label">Your Custom Security Question</label>
+                <input type="text" class="form-input" id="custom_question" name="custom_question" placeholder="Enter your own security question">
+            </div>
+            <div class="form-group">
+                <label for="security_answer" class="form-label">Security Answer</label>
+                <input type="text" class="form-input" id="security_answer" name="security_answer" required>
+                <div class="form-help-text">Used to recover your password if you forget it (not case-sensitive).</div>
+            </div>
+            <button type="submit" class="success-button full-width-button">Register</button>
+        </form>
+        <p class="auth-links">
+            Already have an account? <a href="{{ url_for('login') }}">Login here</a>.
+        </p>
+    </div>
+</section>
+{% endblock %}

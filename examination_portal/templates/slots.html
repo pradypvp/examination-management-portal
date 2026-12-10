@@ -1,359 +1,332 @@
 {% extends "base.html" %}
 {% block title %}Slots &amp; Bookings - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/slots.css') }}">
+{% endblock %}
 
 {% block content %}
 {% if session.get('user_role') == 'examiner' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">My Examination Slots</h2>
-    <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+<header class="section-header">
+    <h2 class="page-title">My Examination Slots</h2>
+    <a href="{{ url_for('examiner_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+</header>
 
-<div class="row g-4">
-    <!-- Create or Edit Slot Form -->
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="h5 mb-3">
-                    {% if edit_slot %}Edit Slot{% else %}Create Examination Slot{% endif %}
-                </h3>
-                {% if open_exams or edit_slot %}
-                    <form method="POST" action="{% if edit_slot %}{{ url_for('examiner_edit_slot', slot_id=edit_slot.id) }}{% else %}{{ url_for('examiner_slots') }}{% endif %}">
-                        {% if not edit_slot %}
-                            <div class="mb-3">
-                                <label for="examination_id" class="form-label">Assigned Examination (Slot Creation Open)</label>
-                                <select class="form-select" id="examination_id" name="examination_id" required>
-                                    <option value="">-- Select Examination --</option>
-                                    {% for exam in open_exams %}
-                                        <option value="{{ exam.id }}" {% if selected_exam_id == exam.id %}selected{% endif %}>
-                                            {{ exam.course.code }} - {{ exam.title }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        {% else %}
-                            <div class="mb-3">
-                                <label class="form-label">Examination</label>
-                                <input type="text" class="form-control" value="{{ edit_slot.examination.course.code }} - {{ edit_slot.examination.title }}" disabled>
-                            </div>
-                        {% endif %}
-
-                        <div class="mb-3">
-                            <label for="slot_date" class="form-label">Date</label>
-                            <input type="date" class="form-control" id="slot_date" name="slot_date"
-                                   value="{{ edit_slot.slot_date.strftime('%Y-%m-%d') if edit_slot else '' }}" required>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label for="start_time" class="form-label">Start Time</label>
-                                <input type="time" class="form-control" id="start_time" name="start_time"
-                                       value="{{ edit_slot.start_time.strftime('%H:%M') if edit_slot else '' }}" required>
-                            </div>
-                            <div class="col-6">
-                                <label for="end_time" class="form-label">End Time</label>
-                                <input type="time" class="form-control" id="end_time" name="end_time"
-                                       value="{{ edit_slot.end_time.strftime('%H:%M') if edit_slot else '' }}" required>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="capacity" class="form-label">Capacity (Max Students)</label>
-                            <input type="number" class="form-control" id="capacity" name="capacity" min="1"
-                                   value="{{ edit_slot.capacity if edit_slot else 1 }}" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="location_or_link" class="form-label">Room / Meeting Link</label>
-                            <input type="text" class="form-control" id="location_or_link" name="location_or_link"
-                                   value="{{ edit_slot.location_or_link if edit_slot and edit_slot.location_or_link else '' }}" placeholder="e.g. Room 204 or Meet link">
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary w-100">
-                                {% if edit_slot %}Save Slot{% else %}Create Slot{% endif %}
-                            </button>
-                            {% if edit_slot %}
-                                <a href="{{ url_for('examiner_slots') }}" class="btn btn-outline-secondary">Cancel</a>
-                            {% endif %}
-                        </div>
-                    </form>
+<div class="slots-layout">
+    <section class="section-card slot-form-card">
+        <h3 class="section-title">
+            {% if edit_slot %}Edit Slot{% else %}Create Examination Slot{% endif %}
+        </h3>
+        {% if open_exams or edit_slot %}
+            <form method="POST" action="{% if edit_slot %}{{ url_for('examiner_edit_slot', slot_id=edit_slot.id) }}{% else %}{{ url_for('examiner_slots') }}{% endif %}">
+                {% if not edit_slot %}
+                    <div class="form-group">
+                        <label for="examination_id" class="form-label">Assigned Examination (Slot Creation Open)</label>
+                        <select class="form-select" id="examination_id" name="examination_id" required>
+                            <option value="">-- Select Examination --</option>
+                            {% for exam in open_exams %}
+                                <option value="{{ exam.id }}" {% if selected_exam_id == exam.id %}selected{% endif %}>
+                                    {{ exam.course.code }} - {{ exam.title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 {% else %}
-                    <p class="text-muted mb-0">
-                        None of your assigned examinations currently have slot creation open. Wait for Admin to open slot creation.
-                    </p>
+                    <div class="form-group">
+                        <label class="form-label">Examination</label>
+                        <input type="text" class="form-input" value="{{ edit_slot.examination.course.code }} - {{ edit_slot.examination.title }}" disabled>
+                    </div>
                 {% endif %}
-            </div>
-        </div>
-    </div>
 
-    <!-- Examiner Slots & Booked Students -->
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="h5 mb-3">Created Slots &amp; Booked Students ({{ slots|length }})</h3>
-                {% if slots %}
-                    {% for slot in slots %}
-                        {% set active_bookings = slot.bookings | selectattr('status', 'ne', 'Cancelled') | list %}
-                        <div class="border rounded p-3 mb-3">
-                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                <div>
-                                    <strong>{{ slot.examination.course.code }} - {{ slot.examination.title }}</strong>
-                                    <div class="small text-muted">
-                                        {{ slot.slot_date.strftime('%Y-%m-%d') }} |
-                                        {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
-                                        {% if slot.location_or_link %}| {{ slot.location_or_link }}{% endif %}
-                                    </div>
-                                    <div class="small mt-1">
-                                        Capacity: {{ active_bookings|length }} / {{ slot.capacity }}
-                                        {% if slot.is_full %}
-                                            <span class="badge bg-danger ms-1">Full</span>
-                                        {% else %}
-                                            <span class="badge bg-success ms-1">Available</span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    {% if not slot.examination.booking_open and active_bookings|length == 0 %}
-                                        <a href="{{ url_for('examiner_slots', edit_id=slot.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                                        <form method="POST" action="{{ url_for('examiner_delete_slot', slot_id=slot.id) }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-                                        </form>
-                                    {% else %}
-                                        <span class="badge bg-light text-dark border">Locked (Booking started or has bookings)</span>
-                                    {% endif %}
-                                </div>
+                <div class="form-group">
+                    <label for="slot_date" class="form-label">Date</label>
+                    <input type="date" class="form-input" id="slot_date" name="slot_date"
+                           value="{{ edit_slot.slot_date.strftime('%Y-%m-%d') if edit_slot else '' }}" required>
+                </div>
+                <div class="time-row form-group">
+                    <div>
+                        <label for="start_time" class="form-label">Start Time</label>
+                        <input type="time" class="form-input" id="start_time" name="start_time"
+                               value="{{ edit_slot.start_time.strftime('%H:%M') if edit_slot else '' }}" required>
+                    </div>
+                    <div>
+                        <label for="end_time" class="form-label">End Time</label>
+                        <input type="time" class="form-input" id="end_time" name="end_time"
+                               value="{{ edit_slot.end_time.strftime('%H:%M') if edit_slot else '' }}" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="capacity" class="form-label">Capacity (Max Students)</label>
+                    <input type="number" class="form-input" id="capacity" name="capacity" min="1"
+                           value="{{ edit_slot.capacity if edit_slot else 1 }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="location_or_link" class="form-label">Room / Meeting Link</label>
+                    <input type="text" class="form-input" id="location_or_link" name="location_or_link"
+                           value="{{ edit_slot.location_or_link if edit_slot and edit_slot.location_or_link else '' }}" placeholder="e.g. Room 204 or Meet link">
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="primary-button full-width-button">
+                        {% if edit_slot %}Save Slot{% else %}Create Slot{% endif %}
+                    </button>
+                    {% if edit_slot %}
+                        <a href="{{ url_for('examiner_slots') }}" class="secondary-button">Cancel</a>
+                    {% endif %}
+                </div>
+            </form>
+        {% else %}
+            <p class="muted-text">
+                None of your assigned examinations currently have slot creation open. Wait for Admin to open slot creation.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="section-card slot-list-card">
+        <h3 class="section-title">Created Slots &amp; Booked Students ({{ slots|length }})</h3>
+        {% if slots %}
+            {% for slot in slots %}
+                {% set active_bookings = slot.bookings | selectattr('status', 'ne', 'Cancelled') | list %}
+                <div class="slot-card">
+                    <div class="slot-card-header">
+                        <div>
+                            <strong>{{ slot.examination.course.code }} - {{ slot.examination.title }}</strong>
+                            <div class="slot-meta">
+                                {{ slot.slot_date.strftime('%Y-%m-%d') }} |
+                                {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
+                                {% if slot.location_or_link %}| {{ slot.location_or_link }}{% endif %}
                             </div>
-
-                            <hr class="my-2">
-                            <div class="small fw-semibold mb-1">Booked Students:</div>
-                            {% if active_bookings %}
-                                <ul class="list-group list-group-flush small">
-                                    {% for booking in active_bookings %}
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
-                                            <span>
-                                                {{ booking.student.full_name }} ({{ booking.student.email }})
-                                                <span class="badge {% if booking.status == 'Evaluated' %}bg-info text-dark{% else %}bg-secondary{% endif %} ms-1">
-                                                    {{ booking.status }}
-                                                </span>
-                                            </span>
-                                            <a href="{{ url_for('examiner_evaluate', booking_id=booking.id) }}" class="btn btn-sm btn-outline-success">
-                                                {% if booking.status == 'Evaluated' %}Update Marks{% else %}Evaluate{% endif %}
-                                            </a>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
+                            <div class="slot-meta">
+                                Capacity: {{ active_bookings|length }} / {{ slot.capacity }}
+                                {% if slot.is_full %}
+                                    <span class="status-badge badge-danger">Full</span>
+                                {% else %}
+                                    <span class="status-badge badge-success">Available</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="action-links">
+                            {% if not slot.examination.booking_open and active_bookings|length == 0 %}
+                                <a href="{{ url_for('examiner_slots', edit_id=slot.id) }}" class="outline-button small-button">Edit</a>
+                                <form method="POST" action="{{ url_for('examiner_delete_slot', slot_id=slot.id) }}" class="inline-form">
+                                    <button type="submit" class="danger-button small-button">Remove</button>
+                                </form>
                             {% else %}
-                                <div class="small text-muted">No students booked in this slot yet.</div>
+                                <span class="status-badge badge-neutral">Locked (Booking started or has bookings)</span>
                             {% endif %}
                         </div>
-                    {% endfor %}
-                {% else %}
-                    <p class="text-muted mb-0">No slots created yet.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+                    </div>
+
+                    <hr class="slot-divider">
+                    <div class="booked-students-title">Booked Students:</div>
+                    {% if active_bookings %}
+                        <ul class="simple-list">
+                            {% for booking in active_bookings %}
+                                <li class="simple-list-item">
+                                    <span>
+                                        {{ booking.student.full_name }} ({{ booking.student.email }})
+                                        <span class="status-badge {% if booking.status == 'Evaluated' %}badge-info{% else %}badge-neutral{% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </span>
+                                    <a href="{{ url_for('examiner_evaluate', booking_id=booking.id) }}" class="success-button small-button">
+                                        {% if booking.status == 'Evaluated' %}Update Marks{% else %}Evaluate{% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="small-text muted-text">No students booked in this slot yet.</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted-text">No slots created yet.</p>
+        {% endif %}
+    </section>
 </div>
 
 {% elif session.get('user_role') == 'admin' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">All Examination Slots &amp; Bookings</h2>
-    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+<header class="section-header">
+    <h2 class="page-title">All Examination Slots &amp; Bookings</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+</header>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ url_for('admin_slots') }}" class="row g-2">
-            <div class="col-md-9">
-                <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="Search by exam, course, examiner, or student...">
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">Search</button>
-                {% if search_query %}
-                    <a href="{{ url_for('admin_slots') }}" class="btn btn-outline-secondary">Clear</a>
-                {% endif %}
-            </div>
-        </form>
-    </div>
-</div>
+<section class="section-card">
+    <form method="GET" action="{{ url_for('admin_slots') }}" class="search-form">
+        <input type="text" class="form-input" name="q" value="{{ search_query }}" placeholder="Search by exam, course, examiner, or student...">
+        <button type="submit" class="primary-button">Search</button>
+        {% if search_query %}
+            <a href="{{ url_for('admin_slots') }}" class="secondary-button">Clear</a>
+        {% endif %}
+    </form>
+</section>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Examination Slots ({{ slots|length }})</h3>
-        {% if slots %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+<section class="section-card">
+    <h3 class="section-title">Examination Slots ({{ slots|length }})</h3>
+    {% if slots %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Examination</th>
+                        <th>Date &amp; Time</th>
+                        <th>Current Examiner</th>
+                        <th>Capacity</th>
+                        <th>Change Examiner</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in slots %}
+                        {% set active_bookings = slot.bookings | selectattr('status', 'ne', 'Cancelled') | list %}
+                        {% set has_evaluated = slot.bookings | selectattr('status', 'equalto', 'Evaluated') | list | length > 0 %}
                         <tr>
-                            <th>Examination</th>
-                            <th>Date &amp; Time</th>
-                            <th>Current Examiner</th>
-                            <th>Capacity</th>
-                            <th>Change Examiner</th>
+                            <td>
+                                <strong>{{ slot.examination.title }}</strong>
+                                <div class="small-text muted-text">{{ slot.examination.course.code }}</div>
+                            </td>
+                            <td class="small-text">
+                                {{ slot.slot_date.strftime('%Y-%m-%d') }}<br>
+                                {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
+                            </td>
+                            <td>{{ slot.examiner.full_name }}</td>
+                            <td>
+                                {{ active_bookings|length }} / {{ slot.capacity }}
+                                {% if slot.is_full %}<span class="status-badge badge-danger">Full</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if not has_evaluated %}
+                                    <form method="POST" action="{{ url_for('admin_change_slot_examiner', slot_id=slot.id) }}" class="reschedule-form">
+                                        <select name="examiner_id" class="form-select" required>
+                                            {% for ex in approved_examiners %}
+                                                <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>
+                                                    {{ ex.full_name }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="outline-button small-button">Change</button>
+                                    </form>
+                                {% else %}
+                                    <span class="small-text muted-text">Evaluated (locked)</span>
+                                {% endif %}
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for slot in slots %}
-                            {% set active_bookings = slot.bookings | selectattr('status', 'ne', 'Cancelled') | list %}
-                            {% set has_evaluated = slot.bookings | selectattr('status', 'equalto', 'Evaluated') | list | length > 0 %}
-                            <tr>
-                                <td>
-                                    <strong>{{ slot.examination.title }}</strong>
-                                    <div class="small text-muted">{{ slot.examination.course.code }}</div>
-                                </td>
-                                <td class="small">
-                                    {{ slot.slot_date.strftime('%Y-%m-%d') }}<br>
-                                    {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
-                                </td>
-                                <td>{{ slot.examiner.full_name }}</td>
-                                <td>
-                                    {{ active_bookings|length }} / {{ slot.capacity }}
-                                    {% if slot.is_full %}<span class="badge bg-danger">Full</span>{% endif %}
-                                </td>
-                                <td>
-                                    {% if not has_evaluated %}
-                                        <form method="POST" action="{{ url_for('admin_change_slot_examiner', slot_id=slot.id) }}" class="d-flex gap-1">
-                                            <select name="examiner_id" class="form-select form-select-sm" required>
-                                                {% for ex in approved_examiners %}
-                                                    <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>
-                                                        {{ ex.full_name }}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted-text">No slots found.</p>
+    {% endif %}
+</section>
+
+<section class="section-card">
+    <h3 class="section-title">Student Bookings &amp; Rescheduling ({{ bookings|length }})</h3>
+    {% if bookings %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Examination</th>
+                        <th>Current Slot</th>
+                        <th>Status</th>
+                        <th>Reschedule to Another Slot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td>
+                                {{ booking.student.full_name }}
+                                <div class="small-text muted-text">{{ booking.student.email }}</div>
+                            </td>
+                            <td>{{ booking.examination.course.code }} - {{ booking.examination.title }}</td>
+                            <td class="small-text">
+                                {{ booking.slot.slot_date.strftime('%Y-%m-%d') }}
+                                {{ booking.slot.start_time.strftime('%H:%M') }}-{{ booking.slot.end_time.strftime('%H:%M') }}<br>
+                                Examiner: {{ booking.slot.examiner.full_name }}
+                            </td>
+                            <td>
+                                <span class="status-badge {% if booking.status == 'Evaluated' %}badge-info{% elif booking.status == 'Cancelled' %}badge-neutral{% else %}badge-success{% endif %}">
+                                    {{ booking.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if booking.status == 'Booked' %}
+                                    {% set alt_slots = available_slots_by_exam.get(booking.examination_id, []) %}
+                                    {% set other_slots = [] %}
+                                    {% for s in alt_slots %}
+                                        {% if s.id != booking.slot_id %}
+                                            {% set _ = other_slots.append(s) %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if other_slots %}
+                                        <form method="POST" action="{{ url_for('admin_reschedule_booking', booking_id=booking.id) }}" class="reschedule-form">
+                                            <select name="new_slot_id" class="form-select" required>
+                                                {% for s in other_slots %}
+                                                    <option value="{{ s.id }}">
+                                                        {{ s.slot_date.strftime('%Y-%m-%d') }} {{ s.start_time.strftime('%H:%M') }} ({{ s.examiner.full_name }})
                                                     </option>
                                                 {% endfor %}
                                             </select>
-                                            <button type="submit" class="btn btn-sm btn-outline-primary">Change</button>
+                                            <button type="submit" class="warning-button small-button">Reschedule</button>
                                         </form>
                                     {% else %}
-                                        <span class="small text-muted">Evaluated (locked)</span>
+                                        <span class="small-text muted-text">No other open slots</span>
                                     {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <p class="text-muted mb-0">No slots found.</p>
-        {% endif %}
-    </div>
-</div>
-
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Student Bookings &amp; Rescheduling ({{ bookings|length }})</h3>
-        {% if bookings %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Student</th>
-                            <th>Examination</th>
-                            <th>Current Slot</th>
-                            <th>Status</th>
-                            <th>Reschedule to Another Slot</th>
+                                {% else %}
+                                    <span class="small-text muted-text">Not reschedulable</span>
+                                {% endif %}
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in bookings %}
-                            <tr>
-                                <td>
-                                    {{ booking.student.full_name }}
-                                    <div class="small text-muted">{{ booking.student.email }}</div>
-                                </td>
-                                <td>{{ booking.examination.course.code }} - {{ booking.examination.title }}</td>
-                                <td class="small">
-                                    {{ booking.slot.slot_date.strftime('%Y-%m-%d') }}
-                                    {{ booking.slot.start_time.strftime('%H:%M') }}-{{ booking.slot.end_time.strftime('%H:%M') }}<br>
-                                    Examiner: {{ booking.slot.examiner.full_name }}
-                                </td>
-                                <td>
-                                    <span class="badge {% if booking.status == 'Evaluated' %}bg-info text-dark{% elif booking.status == 'Cancelled' %}bg-secondary{% else %}bg-success{% endif %}">
-                                        {{ booking.status }}
-                                    </span>
-                                </td>
-                                <td>
-                                    {% if booking.status == 'Booked' %}
-                                        {% set alt_slots = available_slots_by_exam.get(booking.examination_id, []) %}
-                                        {% set other_slots = [] %}
-                                        {% for s in alt_slots %}
-                                            {% if s.id != booking.slot_id %}
-                                                {% set _ = other_slots.append(s) %}
-                                            {% endif %}
-                                        {% endfor %}
-                                        {% if other_slots %}
-                                            <form method="POST" action="{{ url_for('admin_reschedule_booking', booking_id=booking.id) }}" class="d-flex gap-1">
-                                                <select name="new_slot_id" class="form-select form-select-sm" required>
-                                                    {% for s in other_slots %}
-                                                        <option value="{{ s.id }}">
-                                                            {{ s.slot_date.strftime('%Y-%m-%d') }} {{ s.start_time.strftime('%H:%M') }} ({{ s.examiner.full_name }})
-                                                        </option>
-                                                    {% endfor %}
-                                                </select>
-                                                <button type="submit" class="btn btn-sm btn-outline-warning">Reschedule</button>
-                                            </form>
-                                        {% else %}
-                                            <span class="small text-muted">No other open slots</span>
-                                        {% endif %}
-                                    {% else %}
-                                        <span class="small text-muted">Not reschedulable</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <p class="text-muted mb-0">No bookings found.</p>
-        {% endif %}
-    </div>
-</div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted-text">No bookings found.</p>
+    {% endif %}
+</section>
 
 {% elif session.get('user_role') == 'student' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="h4 mb-0">
+<div class="student-booking">
+    <header class="section-header">
+        <h2 class="page-title">
             {% if selected_exam %}
                 Slots for {{ selected_exam.course.code }} - {{ selected_exam.title }}
             {% else %}
                 Available Examination Slots
             {% endif %}
         </h2>
-    </div>
-    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+        <a href="{{ url_for('student_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+    </header>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ url_for('student_slots') }}" class="row g-2 align-items-center">
-            <div class="col-md-5">
-                <select name="exam_id" class="form-select form-select-sm">
-                    <option value="">All Examinations</option>
-                    {% for exam in all_exams %}
-                        <option value="{{ exam.id }}" {% if selected_exam and selected_exam.id == exam.id %}selected{% endif %}>
-                            {{ exam.course.code }} - {{ exam.title }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-5">
-                <input type="text" name="q" class="form-control form-control-sm" value="{{ search_query }}" placeholder="Search by exam, course, or examiner...">
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
-            </div>
+    <section class="section-card">
+        <form method="GET" action="{{ url_for('student_slots') }}" class="filter-bar">
+            <select name="exam_id" class="form-select">
+                <option value="">All Examinations</option>
+                {% for exam in all_exams %}
+                    <option value="{{ exam.id }}" {% if selected_exam and selected_exam.id == exam.id %}selected{% endif %}>
+                        {{ exam.course.code }} - {{ exam.title }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="text" name="q" class="form-input" value="{{ search_query }}" placeholder="Search by exam, course, or examiner...">
+            <button type="submit" class="primary-button">Filter</button>
         </form>
-    </div>
-</div>
+    </section>
 
-<div class="card shadow-sm">
-    <div class="card-body">
+    <section class="section-card">
         {% if slots %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Examination</th>
                             <th>Date &amp; Time</th>
                             <th>Examiner</th>
                             <th>Location / Link</th>
                             <th>Seats Left</th>
-                            <th class="text-end">Action</th>
+                            <th class="actions-cell">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -364,31 +337,31 @@
                             <tr>
                                 <td>
                                     <strong>{{ slot.examination.title }}</strong>
-                                    <div class="small text-muted">{{ slot.examination.course.code }} - {{ slot.examination.course.name }}</div>
+                                    <div class="small-text muted-text">{{ slot.examination.course.code }} - {{ slot.examination.course.name }}</div>
                                 </td>
-                                <td class="small">
+                                <td class="small-text">
                                     {{ slot.slot_date.strftime('%Y-%m-%d') }}<br>
                                     {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
                                 </td>
                                 <td>{{ slot.examiner.full_name }}</td>
-                                <td class="small">{{ slot.location_or_link or '-' }}</td>
+                                <td class="small-text">{{ slot.location_or_link or '-' }}</td>
                                 <td>
                                     {% if slot.is_full or seats_left <= 0 %}
-                                        <span class="badge bg-danger">Full (0 / {{ slot.capacity }})</span>
+                                        <span class="status-badge badge-danger">Full (0 / {{ slot.capacity }})</span>
                                     {% else %}
-                                        <span class="badge bg-success">{{ seats_left }} / {{ slot.capacity }}</span>
+                                        <span class="status-badge badge-success">{{ seats_left }} / {{ slot.capacity }}</span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end">
+                                <td class="actions-cell">
                                     {% if slot.examination_id in booked_exam_ids %}
-                                        <span class="badge bg-info text-dark">Already Booked</span>
+                                        <span class="status-badge badge-info">Already Booked</span>
                                     {% elif not can_book %}
-                                        <span class="badge bg-secondary">Booking Closed</span>
+                                        <span class="status-badge badge-neutral">Booking Closed</span>
                                     {% elif slot.is_full or seats_left <= 0 %}
-                                        <span class="badge bg-danger">Slot Full</span>
+                                        <span class="status-badge badge-danger">Slot Full</span>
                                     {% else %}
-                                        <form method="POST" action="{{ url_for('student_book_slot', slot_id=slot.id) }}" class="d-inline">
-                                            <button type="submit" class="btn btn-sm btn-primary">Book Slot</button>
+                                        <form method="POST" action="{{ url_for('student_book_slot', slot_id=slot.id) }}" class="inline-form">
+                                            <button type="submit" class="primary-button small-button">Book Slot</button>
                                         </form>
                                     {% endif %}
                                 </td>
@@ -398,10 +371,9 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No slots available matching your selection.</p>
+            <p class="muted-text">No slots available matching your selection.</p>
         {% endif %}
-    </div>
+    </section>
 </div>
 {% endif %}
 {% endblock %}
-

@@ -1,33 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Evaluations &amp; Results - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}">
+{% endblock %}
 
 {% block content %}
+<div class="results-section">
 {% if session.get('user_role') == 'examiner' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">Student Evaluations</h2>
-    <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+    <header class="section-header">
+        <h2 class="page-title">Student Evaluations</h2>
+        <a href="{{ url_for('examiner_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+    </header>
 
-{% if evaluate_booking %}
-<div class="card shadow-sm border-primary mb-4">
-    <div class="card-body">
-        <h3 class="h5 mb-2">
+    {% if evaluate_booking %}
+    <section class="section-card evaluation-card">
+        <h3 class="section-title">
             Evaluate: {{ evaluate_booking.student.full_name }}
         </h3>
-        <p class="text-muted small mb-3">
+        <p class="evaluation-meta">
             {{ evaluate_booking.examination.course.code }} - {{ evaluate_booking.examination.title }} |
             Slot: {{ evaluate_booking.slot.slot_date.strftime('%Y-%m-%d') }} {{ evaluate_booking.slot.start_time.strftime('%H:%M') }}
         </p>
 
         {% if evaluate_booking.examination.rubrics %}
-            <form method="POST" action="{{ url_for('examiner_evaluate', booking_id=evaluate_booking.id) }}">
-                <div class="table-responsive mb-3">
-                    <table class="table align-middle">
-                        <thead class="table-light">
+            <form method="POST" action="{{ url_for('examiner_evaluate', booking_id=evaluate_booking.id) }}" class="evaluation-form">
+                <div class="table-wrapper form-group">
+                    <table class="data-table">
+                        <thead>
                             <tr>
                                 <th>Rubric Criterion</th>
                                 <th>Max Marks</th>
-                                <th style="width: 180px;">Marks Awarded</th>
+                                <th>Marks Awarded</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -36,7 +39,7 @@
                                     <td>{{ rubric.criterion_name }}</td>
                                     <td>{{ rubric.max_marks }}</td>
                                     <td>
-                                        <input type="number" class="form-control" name="rubric_{{ rubric.id }}"
+                                        <input type="number" class="form-input rubric-marks-input" name="rubric_{{ rubric.id }}"
                                                min="0" max="{{ rubric.max_marks }}"
                                                value="{{ existing_marks.get(rubric.id, 0) }}" required>
                                     </td>
@@ -45,38 +48,36 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="mb-3">
+                <div class="form-group">
                     <label for="remarks" class="form-label">Examiner Remarks</label>
-                    <textarea class="form-control" id="remarks" name="remarks" rows="3" placeholder="Feedback on student performance...">{{ evaluate_booking.remarks if evaluate_booking.remarks else '' }}</textarea>
+                    <textarea class="form-textarea" id="remarks" name="remarks" rows="3" placeholder="Feedback on student performance...">{{ evaluate_booking.remarks if evaluate_booking.remarks else '' }}</textarea>
                 </div>
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success">Submit Evaluation</button>
-                    <a href="{{ url_for('examiner_results') }}" class="btn btn-outline-secondary">Cancel</a>
+                <div class="button-row">
+                    <button type="submit" class="success-button">Submit Evaluation</button>
+                    <a href="{{ url_for('examiner_results') }}" class="secondary-button">Cancel</a>
                 </div>
             </form>
         {% else %}
-            <p class="text-danger mb-0">
+            <p class="error-text">
                 No rubrics have been defined for this examination yet. Ask Admin to add rubrics before evaluating.
             </p>
         {% endif %}
-    </div>
-</div>
-{% endif %}
+    </section>
+    {% endif %}
 
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Students Booked Into My Slots</h3>
+    <section class="section-card">
+        <h3 class="section-title">Students Booked Into My Slots</h3>
         {% if bookings %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Student</th>
                             <th>Examination</th>
                             <th>Slot</th>
                             <th>Status</th>
                             <th>Total Marks</th>
-                            <th class="text-end">Action</th>
+                            <th class="actions-cell">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -84,15 +85,15 @@
                             <tr>
                                 <td>{{ b.student.full_name }} ({{ b.student.email }})</td>
                                 <td>{{ b.examination.course.code }} - {{ b.examination.title }}</td>
-                                <td class="small">{{ b.slot.slot_date.strftime('%Y-%m-%d') }} {{ b.slot.start_time.strftime('%H:%M') }}</td>
+                                <td class="small-text">{{ b.slot.slot_date.strftime('%Y-%m-%d') }} {{ b.slot.start_time.strftime('%H:%M') }}</td>
                                 <td>
-                                    <span class="badge {% if b.status == 'Evaluated' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                                    <span class="status-badge {% if b.status == 'Evaluated' %}badge-info{% else %}badge-neutral{% endif %}">
                                         {{ b.status }}
                                     </span>
                                 </td>
                                 <td>{{ b.total_marks if b.total_marks is not none else '-' }}</td>
-                                <td class="text-end">
-                                    <a href="{{ url_for('examiner_evaluate', booking_id=b.id) }}" class="btn btn-sm btn-outline-primary">
+                                <td class="actions-cell">
+                                    <a href="{{ url_for('examiner_evaluate', booking_id=b.id) }}" class="outline-button small-button">
                                         {% if b.status == 'Evaluated' %}Edit Evaluation{% else %}Evaluate{% endif %}
                                     </a>
                                 </td>
@@ -102,23 +103,21 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No active student bookings in your slots yet.</p>
+            <p class="muted-text">No active student bookings in your slots yet.</p>
         {% endif %}
-    </div>
-</div>
+    </section>
 
 {% elif session.get('user_role') == 'admin' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">All Evaluation Results</h2>
-    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+    <header class="section-header">
+        <h2 class="page-title">All Evaluation Results</h2>
+        <a href="{{ url_for('admin_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+    </header>
 
-<div class="card shadow-sm">
-    <div class="card-body">
+    <section class="section-card">
         {% if bookings %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Student</th>
                             <th>Examination</th>
@@ -138,9 +137,9 @@
                                 <td>{{ b.remarks or '-' }}</td>
                                 <td>
                                     {% if b.examination.results_published %}
-                                        <span class="badge bg-success">Published</span>
+                                        <span class="status-badge badge-success">Published</span>
                                     {% else %}
-                                        <span class="badge bg-secondary">Hidden</span>
+                                        <span class="status-badge badge-neutral">Hidden</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -149,45 +148,43 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No evaluations submitted yet.</p>
+            <p class="muted-text">No evaluations submitted yet.</p>
         {% endif %}
-    </div>
-</div>
+    </section>
 
 {% elif session.get('user_role') == 'student' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="h4 mb-0">My Published Results</h2>
-    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
-</div>
+    <header class="section-header">
+        <h2 class="page-title">My Published Results</h2>
+        <a href="{{ url_for('student_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+    </header>
 
-{% if pending_publish_count > 0 %}
-    <div class="alert alert-info">
-        You have {{ pending_publish_count }} evaluated examination(s) awaiting result publication by Admin.
-    </div>
-{% endif %}
+    {% if pending_publish_count > 0 %}
+        <div class="flash-message flash-info">
+            You have {{ pending_publish_count }} evaluated examination(s) awaiting result publication by Admin.
+        </div>
+    {% endif %}
 
-{% if bookings %}
-    {% for b in bookings %}
-        {% set max_total = b.examination.rubrics | sum(attribute='max_marks') %}
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-2">
+    {% if bookings %}
+        {% for b in bookings %}
+            {% set max_total = b.examination.rubrics | sum(attribute='max_marks') %}
+            <section class="section-card rubric-result-card">
+                <div class="result-card-header">
                     <div>
-                        <h3 class="h5 mb-1">{{ b.examination.course.code }} - {{ b.examination.title }}</h3>
-                        <div class="small text-muted">
+                        <h3 class="section-title">{{ b.examination.course.code }} - {{ b.examination.title }}</h3>
+                        <div class="small-text muted-text">
                             Examiner: {{ b.slot.examiner.full_name }} |
                             Slot: {{ b.slot.slot_date.strftime('%Y-%m-%d') }} {{ b.slot.start_time.strftime('%H:%M') }}
                         </div>
                     </div>
-                    <span class="badge bg-success fs-6">
+                    <span class="score-pill">
                         Score: {{ b.total_marks }} / {{ max_total }}
                     </span>
                 </div>
 
                 {% if b.evaluation_marks %}
-                    <div class="table-responsive mt-3">
-                        <table class="table table-sm table-bordered mb-2">
-                            <thead class="table-light">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
                                 <tr>
                                     <th>Rubric Criterion</th>
                                     <th>Marks Awarded</th>
@@ -207,19 +204,16 @@
                     </div>
                 {% endif %}
 
-                <div class="small mt-2">
+                <div class="remarks-box">
                     <strong>Examiner Remarks:</strong> {{ b.remarks or 'No remarks provided.' }}
                 </div>
-            </div>
-        </div>
-    {% endfor %}
-{% else %}
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <p class="text-muted mb-0">No published results available yet.</p>
-        </div>
-    </div>
+            </section>
+        {% endfor %}
+    {% else %}
+        <section class="section-card">
+            <p class="muted-text">No published results available yet.</p>
+        </section>
+    {% endif %}
 {% endif %}
-{% endif %}
+</div>
 {% endblock %}
-

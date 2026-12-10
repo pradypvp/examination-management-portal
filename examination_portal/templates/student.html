@@ -1,60 +1,49 @@
 {% extends "base.html" %}
 {% block title %}Student Dashboard - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="h4 mb-1">Student Dashboard</h2>
-        <p class="text-muted mb-0">Welcome, {{ session.get('user_name') }}.</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ url_for('student_slots') }}" class="btn btn-primary btn-sm">Browse Available Slots</a>
-        <a href="{{ url_for('student_results') }}" class="btn btn-outline-success btn-sm">Published Results</a>
-    </div>
-</div>
+<div class="student-dashboard">
+    <header class="section-header">
+        <div>
+            <h2 class="page-title">Student Dashboard</h2>
+            <p class="muted-text">Welcome, {{ session.get('user_name') }}.</p>
+        </div>
+        <div class="action-links">
+            <a href="{{ url_for('student_slots') }}" class="primary-button small-button">Browse Available Slots</a>
+            <a href="{{ url_for('student_results') }}" class="success-button small-button">Published Results</a>
+        </div>
+    </header>
 
-<!-- Summary Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Upcoming Booked Exams</div>
-                <div class="h3 mb-0">{{ upcoming_bookings|length }}</div>
-            </div>
+    <section class="dashboard-summary">
+        <div class="summary-card">
+            <div class="summary-label">Upcoming Booked Exams</div>
+            <div class="summary-value">{{ upcoming_bookings|length }}</div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Total Booking Records</div>
-                <div class="h3 mb-0">{{ booking_history|length }}</div>
-            </div>
+        <div class="summary-card">
+            <div class="summary-label">Total Booking Records</div>
+            <div class="summary-value">{{ booking_history|length }}</div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Published Results</div>
-                <div class="h3 mb-0">{{ published_results_count }}</div>
-            </div>
+        <div class="summary-card">
+            <div class="summary-label">Published Results</div>
+            <div class="summary-value">{{ published_results_count }}</div>
         </div>
-    </div>
-</div>
+    </section>
 
-<!-- Upcoming Examination Schedule -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h3 class="h5 mb-3">My Examination Schedule</h3>
+    <section class="section-card schedule-section">
+        <h3 class="section-title">My Examination Schedule</h3>
         {% if upcoming_bookings %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Examination</th>
                             <th>Date &amp; Time</th>
                             <th>Examiner</th>
                             <th>Location / Link</th>
-                            <th class="text-end">Action</th>
+                            <th class="actions-cell">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -62,21 +51,21 @@
                             <tr>
                                 <td>
                                     <strong>{{ b.examination.title }}</strong>
-                                    <div class="small text-muted">{{ b.examination.course.code }} - {{ b.examination.course.name }}</div>
+                                    <div class="small-text muted-text">{{ b.examination.course.code }} - {{ b.examination.course.name }}</div>
                                 </td>
-                                <td class="small">
+                                <td class="small-text">
                                     {{ b.slot.slot_date.strftime('%Y-%m-%d') }}<br>
                                     {{ b.slot.start_time.strftime('%H:%M') }} - {{ b.slot.end_time.strftime('%H:%M') }}
                                 </td>
                                 <td>{{ b.slot.examiner.full_name }}</td>
-                                <td class="small">{{ b.slot.location_or_link or '-' }}</td>
-                                <td class="text-end">
+                                <td class="small-text">{{ b.slot.location_or_link or '-' }}</td>
+                                <td class="actions-cell">
                                     {% if not b.examination.booking_deadline or now <= b.examination.booking_deadline %}
-                                        <form method="POST" action="{{ url_for('student_cancel_booking', booking_id=b.id) }}" class="d-inline">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Booking</button>
+                                        <form method="POST" action="{{ url_for('student_cancel_booking', booking_id=b.id) }}" class="inline-form">
+                                            <button type="submit" class="danger-button small-button">Cancel Booking</button>
                                         </form>
                                     {% else %}
-                                        <span class="small text-muted">Deadline passed</span>
+                                        <span class="small-text muted-text">Deadline passed</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -85,35 +74,32 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">You have no upcoming booked examination slots.</p>
+            <p class="muted-text">You have no upcoming booked examination slots.</p>
         {% endif %}
-    </div>
-</div>
+    </section>
 
-<!-- View & Search Examinations -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <h3 class="h5 mb-0">Examinations</h3>
-            <form method="GET" action="{{ url_for('student_dashboard') }}" class="d-flex gap-2">
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ search_query }}" placeholder="Search course or exam...">
-                <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+    <section class="section-card examinations-section">
+        <div class="section-toolbar">
+            <h3 class="section-title">Examinations</h3>
+            <form method="GET" action="{{ url_for('student_dashboard') }}" class="search-form">
+                <input type="text" class="form-input" name="q" value="{{ search_query }}" placeholder="Search course or exam...">
+                <button type="submit" class="outline-button small-button">Search</button>
                 {% if search_query %}
-                    <a href="{{ url_for('student_dashboard') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+                    <a href="{{ url_for('student_dashboard') }}" class="secondary-button small-button">Clear</a>
                 {% endif %}
             </form>
         </div>
 
         {% if examinations %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Examination</th>
                             <th>Course</th>
                             <th>Booking Status</th>
                             <th>Deadline</th>
-                            <th class="text-end">Slots</th>
+                            <th class="actions-cell">Slots</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -122,24 +108,24 @@
                                 <td>
                                     <strong>{{ exam.title }}</strong>
                                     {% if exam.description %}
-                                        <div class="small text-muted">{{ exam.description }}</div>
+                                        <div class="small-text muted-text">{{ exam.description }}</div>
                                     {% endif %}
                                 </td>
                                 <td>{{ exam.course.code }} - {{ exam.course.name }}</td>
                                 <td>
                                     {% if exam.id in booked_exam_ids %}
-                                        <span class="badge bg-info text-dark">Already Booked</span>
+                                        <span class="status-badge badge-info">Already Booked</span>
                                     {% elif exam.booking_open and (not exam.booking_deadline or now <= exam.booking_deadline) %}
-                                        <span class="badge bg-success">Booking Open</span>
+                                        <span class="status-badge badge-success">Booking Open</span>
                                     {% else %}
-                                        <span class="badge bg-secondary">Closed</span>
+                                        <span class="status-badge badge-neutral">Closed</span>
                                     {% endif %}
                                 </td>
-                                <td class="small">
+                                <td class="small-text">
                                     {{ exam.booking_deadline.strftime('%Y-%m-%d %H:%M') if exam.booking_deadline else 'No deadline' }}
                                 </td>
-                                <td class="text-end">
-                                    <a href="{{ url_for('student_slots', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">
+                                <td class="actions-cell">
+                                    <a href="{{ url_for('student_slots', exam_id=exam.id) }}" class="outline-button small-button">
                                         View Slots
                                     </a>
                                 </td>
@@ -149,19 +135,16 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No examinations found.</p>
+            <p class="muted-text">No examinations found.</p>
         {% endif %}
-    </div>
-</div>
+    </section>
 
-<!-- Booking History -->
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Booking History</h3>
+    <section class="section-card booking-history-section">
+        <h3 class="section-title">Booking History</h3>
         {% if booking_history %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Examination</th>
                             <th>Slot</th>
@@ -174,14 +157,14 @@
                         {% for b in booking_history %}
                             <tr>
                                 <td>{{ b.examination.course.code }} - {{ b.examination.title }}</td>
-                                <td class="small">
+                                <td class="small-text">
                                     {{ b.slot.slot_date.strftime('%Y-%m-%d') }}
                                     {{ b.slot.start_time.strftime('%H:%M') }}-{{ b.slot.end_time.strftime('%H:%M') }}
                                 </td>
                                 <td>{{ b.slot.examiner.full_name }}</td>
-                                <td class="small">{{ b.booked_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="small-text">{{ b.booked_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                 <td>
-                                    <span class="badge {% if b.status == 'Evaluated' %}bg-info text-dark{% elif b.status == 'Cancelled' %}bg-secondary{% else %}bg-success{% endif %}">
+                                    <span class="status-badge {% if b.status == 'Evaluated' %}badge-info{% elif b.status == 'Cancelled' %}badge-neutral{% else %}badge-success{% endif %}">
                                         {{ b.status }}
                                     </span>
                                 </td>
@@ -191,8 +174,8 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No booking history yet.</p>
+            <p class="muted-text">No booking history yet.</p>
         {% endif %}
-    </div>
+    </section>
 </div>
 {% endblock %}

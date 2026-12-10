@@ -1,0 +1,23 @@
+.login-container {
+    max-width: 440px;
+    margin: 24px auto;
+}
+
+.auth-card {
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 28px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.auth-links {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 0.88rem;
+    color: #6b7280;
+}
+

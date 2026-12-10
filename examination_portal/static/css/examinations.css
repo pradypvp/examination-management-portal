@@ -1,0 +1,64 @@
+.examinations-layout {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 24px;
+}
+
+.exam-form-card,
+.exam-table-card {
+    margin-bottom: 0;
+}
+
+.section-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.section-toolbar .section-title {
+    margin-bottom: 0;
+}
+
+.exam-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.manage-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.manage-panel {
+    border-color: #93c5fd;
+}
+
+.inline-add-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.inline-add-form .form-input,
+.inline-add-form .form-select {
+    flex: 1;
+}
+
+.marks-input {
+    max-width: 100px;
+}
+
+@media (max-width: 900px) {
+    .examinations-layout,
+    .manage-panels {
+        grid-template-columns: 1fr;
+    }
+}
+

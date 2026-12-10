@@ -1,123 +1,100 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="h4 mb-1">Admin Dashboard</h2>
-        <p class="text-muted mb-0">Welcome, {{ session.get('user_name') }}.</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ url_for('admin_courses') }}" class="btn btn-primary btn-sm">Manage Courses</a>
-        <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-primary btn-sm">Manage Examinations</a>
-        <a href="{{ url_for('admin_slots') }}" class="btn btn-outline-dark btn-sm">Slots &amp; Bookings</a>
-        <a href="{{ url_for('admin_results') }}" class="btn btn-outline-secondary btn-sm">Results</a>
-    </div>
-</div>
+<div class="admin-dashboard">
+    <header class="section-header">
+        <div>
+            <h2 class="page-title">Admin Dashboard</h2>
+            <p class="muted-text">Welcome, {{ session.get('user_name') }}.</p>
+        </div>
+        <div class="action-links">
+            <a href="{{ url_for('admin_courses') }}" class="primary-button small-button">Manage Courses</a>
+            <a href="{{ url_for('admin_examinations') }}" class="outline-button small-button">Manage Examinations</a>
+            <a href="{{ url_for('admin_slots') }}" class="secondary-button small-button">Slots &amp; Bookings</a>
+            <a href="{{ url_for('admin_results') }}" class="secondary-button small-button">Results</a>
+        </div>
+    </header>
 
-<!-- Summary Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Courses</div>
-                <div class="h3 mb-0">{{ stats.courses }}</div>
-            </div>
+    <section class="dashboard-summary">
+        <div class="summary-card">
+            <div class="summary-label">Courses</div>
+            <div class="summary-value">{{ stats.courses }}</div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Examinations</div>
-                <div class="h3 mb-0">{{ stats.examinations }}</div>
-            </div>
+        <div class="summary-card">
+            <div class="summary-label">Examinations</div>
+            <div class="summary-value">{{ stats.examinations }}</div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Examiners (Pending)</div>
-                <div class="h3 mb-0">{{ stats.examiners }} ({{ stats.pending_examiners }})</div>
-            </div>
+        <div class="summary-card">
+            <div class="summary-label">Examiners (Pending)</div>
+            <div class="summary-value">{{ stats.examiners }} ({{ stats.pending_examiners }})</div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Students / Bookings</div>
-                <div class="h3 mb-0">{{ stats.students }} / {{ stats.bookings }}</div>
-            </div>
+        <div class="summary-card">
+            <div class="summary-label">Students / Bookings</div>
+            <div class="summary-value">{{ stats.students }} / {{ stats.bookings }}</div>
         </div>
-    </div>
-</div>
+    </section>
 
-<!-- Search Records -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Search Records</h3>
-        <form method="GET" action="{{ url_for('admin_dashboard') }}" class="row g-2">
-            <div class="col-md-9">
-                <input type="text" class="form-control" name="q" value="{{ search_query }}" placeholder="Search users, courses, or examinations...">
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">Search</button>
-                {% if search_query %}
-                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">Clear</a>
-                {% endif %}
-            </div>
+    <section class="section-card">
+        <h3 class="section-title">Search Records</h3>
+        <form method="GET" action="{{ url_for('admin_dashboard') }}" class="search-form">
+            <input type="text" class="form-input" name="q" value="{{ search_query }}" placeholder="Search users, courses, or examinations...">
+            <button type="submit" class="primary-button">Search</button>
+            {% if search_query %}
+                <a href="{{ url_for('admin_dashboard') }}" class="secondary-button">Clear</a>
+            {% endif %}
         </form>
 
         {% if search_query %}
-            <hr>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <h4 class="h6">Matching Courses ({{ matched_courses|length }})</h4>
-                    <ul class="list-group list-group-flush small">
+            <div class="search-results-grid">
+                <div>
+                    <h4 class="sub-title">Matching Courses ({{ matched_courses|length }})</h4>
+                    <ul class="simple-list">
                         {% for c in matched_courses %}
-                            <li class="list-group-item px-0">{{ c.code }} - {{ c.name }}</li>
+                            <li class="simple-list-item">{{ c.code }} - {{ c.name }}</li>
                         {% else %}
-                            <li class="list-group-item px-0 text-muted">No courses found.</li>
+                            <li class="simple-list-item muted-text">No courses found.</li>
                         {% endfor %}
                     </ul>
                 </div>
-                <div class="col-md-4">
-                    <h4 class="h6">Matching Examinations ({{ matched_exams|length }})</h4>
-                    <ul class="list-group list-group-flush small">
+                <div>
+                    <h4 class="sub-title">Matching Examinations ({{ matched_exams|length }})</h4>
+                    <ul class="simple-list">
                         {% for e in matched_exams %}
-                            <li class="list-group-item px-0">{{ e.title }} ({{ e.course.code }})</li>
+                            <li class="simple-list-item">{{ e.title }} ({{ e.course.code }})</li>
                         {% else %}
-                            <li class="list-group-item px-0 text-muted">No examinations found.</li>
+                            <li class="simple-list-item muted-text">No examinations found.</li>
                         {% endfor %}
                     </ul>
                 </div>
-                <div class="col-md-4">
-                    <h4 class="h6">Matching Users ({{ matched_users|length }})</h4>
-                    <ul class="list-group list-group-flush small">
+                <div>
+                    <h4 class="sub-title">Matching Users ({{ matched_users|length }})</h4>
+                    <ul class="simple-list">
                         {% for u in matched_users %}
-                            <li class="list-group-item px-0">{{ u.full_name }} ({{ u.role }}) - {{ u.email }}</li>
+                            <li class="simple-list-item">{{ u.full_name }} ({{ u.role }}) - {{ u.email }}</li>
                         {% else %}
-                            <li class="list-group-item px-0 text-muted">No users found.</li>
+                            <li class="simple-list-item muted-text">No users found.</li>
                         {% endfor %}
                     </ul>
                 </div>
             </div>
         {% endif %}
-    </div>
-</div>
+    </section>
 
-<!-- Examiner Approval Table -->
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h3 class="h5 mb-3">Examiner Registrations &amp; Approval</h3>
+    <section class="section-card examiner-list">
+        <h3 class="section-title">Examiner Registrations &amp; Approval</h3>
         {% if examiners %}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
                             <th>Name</th>
                             <th>Email</th>
                             <th>Status</th>
-                            <th class="text-end">Action</th>
+                            <th class="actions-cell">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -127,17 +104,17 @@
                                 <td>{{ ex.email }}</td>
                                 <td>
                                     {% if ex.is_approved %}
-                                        <span class="badge bg-success">Approved</span>
+                                        <span class="status-badge badge-success">Approved</span>
                                     {% else %}
-                                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                                        <span class="status-badge badge-warning">Pending Approval</span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end">
-                                    <form method="POST" action="{{ url_for('admin_toggle_examiner', user_id=ex.id) }}" class="d-inline">
+                                <td class="actions-cell">
+                                    <form method="POST" action="{{ url_for('admin_toggle_examiner', user_id=ex.id) }}" class="inline-form">
                                         {% if ex.is_approved %}
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                                            <button type="submit" class="danger-button small-button">Revoke</button>
                                         {% else %}
-                                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                            <button type="submit" class="success-button small-button">Approve</button>
                                         {% endif %}
                                     </form>
                                 </td>
@@ -147,8 +124,8 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted mb-0">No examiners have registered yet.</p>
+            <p class="muted-text">No examiners have registered yet.</p>
         {% endif %}
-    </div>
+    </section>
 </div>
 {% endblock %}
