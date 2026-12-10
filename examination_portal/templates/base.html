@@ -13,10 +13,18 @@
             <a class="navbar-brand" href="{{ url_for('home') }}">Exam Portal</a>
             <div class="navbar-nav ms-auto">
                 {% if session.get('user_id') %}
+                    <a class="nav-link" href="{{ url_for('home') }}">Dashboard</a>
+                    {% if session.get('user_role') == 'admin' %}
+                        <a class="nav-link" href="{{ url_for('admin_courses') }}">Courses</a>
+                        <a class="nav-link" href="{{ url_for('admin_examinations') }}">Examinations</a>
+                    {% endif %}
                     <span class="nav-link text-light">
                         {{ session.get('user_name') }} ({{ session.get('user_role')|capitalize }})
                     </span>
-                    <a class="nav-link" href="{{ url_for('home') }}">Dashboard</a>
+                    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+                {% else %}
+                    <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+                    <a class="nav-link" href="{{ url_for('register') }}">Register</a>
                 {% endif %}
             </div>
         </div>

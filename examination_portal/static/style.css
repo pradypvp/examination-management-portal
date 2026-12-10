@@ -5,3 +5,12 @@ body {
 .card {
     border-radius: 8px;
 }
+
+/* Show custom security question box only when "other" is selected (no JS needed) */
+.custom-question-group {
+    display: none;
+}
+
+form:has(select[name="security_question_choice"] option[value="other"]:checked) .custom-question-group {
+    display: block;
+}

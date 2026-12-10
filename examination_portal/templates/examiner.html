@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Examiner Dashboard - Exam Portal{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h2 class="h4 mb-2">Examiner Dashboard</h2>
+        <p class="text-muted mb-0">
+            Welcome, {{ session.get('user_name') }}. Assigned examinations, slot management, and student evaluation will be added in Milestone 6.
+        </p>
+    </div>
+</div>
+{% endblock %}
+

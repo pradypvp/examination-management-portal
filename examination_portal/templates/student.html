@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard - Exam Portal{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h2 class="h4 mb-2">Student Dashboard</h2>
+        <p class="text-muted mb-0">
+            Welcome, {{ session.get('user_name') }}. Exam search, slot booking, and results will be added in Milestone 7.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
