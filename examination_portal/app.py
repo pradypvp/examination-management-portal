@@ -668,12 +668,375 @@ def admin_delete_rubric(rubric_id):
     return redirect(url_for("admin_examinations", manage_id=exam_id))
 
 
+def update_slot_full_status(slot):
+    active_count = Booking.query.filter(
+        Booking.slot_id == slot.id,
+        Booking.status != "Cancelled",
+    ).count()
+    slot.is_full = active_count >= slot.capacity
+
+
+def parse_slot_datetime_fields(date_text, start_text, end_text):
+    try:
+        slot_date = datetime.strptime(date_text, "%Y-%m-%d").date()
+        start_time = datetime.strptime(start_text, "%H:%M").time()
+        end_time = datetime.strptime(end_text, "%H:%M").time()
+        return slot_date, start_time, end_time
+    except ValueError:
+        return None, None, None
+
+
+@app.route("/admin/slots")
+def admin_slots():
+    deny = check_access("admin")
+    if deny:
+        return deny
+
+    search_query = request.args.get("q", "").strip().lower()
+    all_slots = Slot.query.order_by(Slot.slot_date, Slot.start_time).all()
+    all_bookings = Booking.query.order_by(Booking.booked_at.desc()).all()
+
+    if search_query:
+        slots = [
+            s for s in all_slots
+            if search_query in s.examination.title.lower()
+            or search_query in s.examination.course.code.lower()
+            or search_query in s.examiner.full_name.lower()
+        ]
+        bookings = [
+            b for b in all_bookings
+            if search_query in b.student.full_name.lower()
+            or search_query in b.student.email.lower()
+            or search_query in b.examination.title.lower()
+            or search_query in b.examination.course.code.lower()
+            or search_query in b.slot.examiner.full_name.lower()
+        ]
+    else:
+        slots = all_slots
+        bookings = all_bookings
+
+    approved_examiners = User.query.filter_by(role="examiner", is_approved=True).order_by(User.full_name).all()
+
+    available_slots_by_exam = {}
+    for s in all_slots:
+        if not s.is_full:
+            available_slots_by_exam.setdefault(s.examination_id, []).append(s)
+
+    return render_template(
+        "slots.html",
+        slots=slots,
+        bookings=bookings,
+        approved_examiners=approved_examiners,
+        available_slots_by_exam=available_slots_by_exam,
+        search_query=request.args.get("q", "").strip(),
+    )
+
+
+@app.route("/admin/slots/<int:slot_id>/change-examiner", methods=["POST"])
+def admin_change_slot_examiner(slot_id):
+    deny = check_access("admin")
+    if deny:
+        return deny
+
+    slot = db.session.get(Slot, slot_id)
+    new_examiner_id = request.form.get("examiner_id", type=int)
+    new_examiner = db.session.get(User, new_examiner_id) if new_examiner_id else None
+
+    if not slot or not new_examiner or new_examiner.role != "examiner" or not new_examiner.is_approved:
+        flash("Please select a valid approved examiner.", "danger")
+        return redirect(url_for("admin_slots"))
+
+    if any(b.status == "Evaluated" for b in slot.bookings):
+        flash("Cannot change examiner after evaluations have been submitted.", "warning")
+        return redirect(url_for("admin_slots"))
+
+    slot.examiner_id = new_examiner.id
+    # Ensure the new examiner is also listed as assigned to this examination
+    existing_assign = ExaminerAssignment.query.filter_by(
+        examination_id=slot.examination_id, examiner_id=new_examiner.id
+    ).first()
+    if not existing_assign:
+        db.session.add(ExaminerAssignment(examination_id=slot.examination_id, examiner_id=new_examiner.id))
+
+    db.session.commit()
+    flash(f"Slot examiner changed to {new_examiner.full_name}.", "success")
+    return redirect(url_for("admin_slots"))
+
+
+@app.route("/admin/bookings/<int:booking_id>/reschedule", methods=["POST"])
+def admin_reschedule_booking(booking_id):
+    deny = check_access("admin")
+    if deny:
+        return deny
+
+    booking = db.session.get(Booking, booking_id)
+    new_slot_id = request.form.get("new_slot_id", type=int)
+    new_slot = db.session.get(Slot, new_slot_id) if new_slot_id else None
+
+    if not booking or booking.status != "Booked":
+        flash("Only active bookings can be rescheduled.", "danger")
+        return redirect(url_for("admin_slots"))
+
+    if not new_slot or new_slot.examination_id != booking.examination_id:
+        flash("Selected target slot is not valid for this examination.", "danger")
+        return redirect(url_for("admin_slots"))
+
+    update_slot_full_status(new_slot)
+    if new_slot.is_full:
+        flash("Target slot is already full.", "danger")
+        return redirect(url_for("admin_slots"))
+
+    old_slot = booking.slot
+    booking.slot_id = new_slot.id
+    db.session.flush()
+    update_slot_full_status(old_slot)
+    update_slot_full_status(new_slot)
+    db.session.commit()
+
+    flash(f"Rescheduled {booking.student.full_name} to {new_slot.slot_date} {new_slot.start_time.strftime('%H:%M')}.", "success")
+    return redirect(url_for("admin_slots"))
+
+
+@app.route("/admin/results")
+def admin_results():
+    deny = check_access("admin")
+    if deny:
+        return deny
+
+    bookings = Booking.query.filter_by(status="Evaluated").order_by(Booking.booked_at.desc()).all()
+    return render_template("results.html", bookings=bookings)
+
+
 @app.route("/examiner")
 def examiner_dashboard():
     deny = check_access("examiner")
     if deny:
         return deny
-    return render_template("examiner.html")
+
+    examiner_id = session["user_id"]
+    assignments = ExaminerAssignment.query.filter_by(examiner_id=examiner_id).all()
+    assigned_exams = [a.examination for a in assignments]
+
+    my_slots = Slot.query.filter_by(examiner_id=examiner_id).all()
+    slot_ids = [s.id for s in my_slots]
+    pending_evaluations = 0
+    if slot_ids:
+        pending_evaluations = Booking.query.filter(
+            Booking.slot_id.in_(slot_ids),
+            Booking.status == "Booked",
+        ).count()
+
+    return render_template(
+        "examiner.html",
+        assigned_exams=assigned_exams,
+        total_slots=len(my_slots),
+        pending_evaluations=pending_evaluations,
+    )
+
+
+@app.route("/examiner/slots", methods=["GET", "POST"])
+def examiner_slots():
+    deny = check_access("examiner")
+    if deny:
+        return deny
+
+    examiner_id = session["user_id"]
+    assignments = ExaminerAssignment.query.filter_by(examiner_id=examiner_id).all()
+    assigned_exam_ids = {a.examination_id for a in assignments}
+    open_exams = [a.examination for a in assignments if a.examination.slot_creation_open]
+
+    if request.method == "POST":
+        exam_id = request.form.get("examination_id", type=int)
+        slot_date, start_time, end_time = parse_slot_datetime_fields(
+            request.form.get("slot_date", ""),
+            request.form.get("start_time", ""),
+            request.form.get("end_time", ""),
+        )
+        capacity = request.form.get("capacity", type=int)
+        location_or_link = request.form.get("location_or_link", "").strip()
+
+        exam = db.session.get(Examination, exam_id) if exam_id else None
+        if not exam or exam.id not in assigned_exam_ids:
+            flash("You are not assigned to that examination.", "danger")
+            return redirect(url_for("examiner_slots"))
+
+        if not exam.slot_creation_open:
+            flash("Slot creation is currently closed for this examination.", "warning")
+            return redirect(url_for("examiner_slots"))
+
+        if not slot_date or not start_time or not end_time or end_time <= start_time:
+            flash("Please provide a valid date and ensure end time is after start time.", "danger")
+            return redirect(url_for("examiner_slots"))
+
+        if not capacity or capacity < 1:
+            flash("Capacity must be at least 1.", "danger")
+            return redirect(url_for("examiner_slots"))
+
+        new_slot = Slot(
+            examination_id=exam.id,
+            examiner_id=examiner_id,
+            slot_date=slot_date,
+            start_time=start_time,
+            end_time=end_time,
+            capacity=capacity,
+            is_full=False,
+            location_or_link=location_or_link,
+        )
+        db.session.add(new_slot)
+        db.session.commit()
+        flash("Examination slot created.", "success")
+        return redirect(url_for("examiner_slots"))
+
+    slots = Slot.query.filter_by(examiner_id=examiner_id).order_by(Slot.slot_date, Slot.start_time).all()
+    edit_id = request.args.get("edit_id", type=int)
+    edit_slot = db.session.get(Slot, edit_id) if edit_id else None
+    if edit_slot and edit_slot.examiner_id != examiner_id:
+        edit_slot = None
+
+    selected_exam_id = request.args.get("exam_id", type=int)
+
+    return render_template(
+        "slots.html",
+        open_exams=open_exams,
+        slots=slots,
+        edit_slot=edit_slot,
+        selected_exam_id=selected_exam_id,
+    )
+
+
+@app.route("/examiner/slots/edit/<int:slot_id>", methods=["POST"])
+def examiner_edit_slot(slot_id):
+    deny = check_access("examiner")
+    if deny:
+        return deny
+
+    slot = db.session.get(Slot, slot_id)
+    if not slot or slot.examiner_id != session["user_id"]:
+        flash("Slot not found.", "danger")
+        return redirect(url_for("examiner_slots"))
+
+    active_bookings = Booking.query.filter(Booking.slot_id == slot.id, Booking.status != "Cancelled").count()
+    if slot.examination.booking_open or active_bookings > 0:
+        flash("Slots cannot be edited once booking has started or students have booked.", "warning")
+        return redirect(url_for("examiner_slots"))
+
+    slot_date, start_time, end_time = parse_slot_datetime_fields(
+        request.form.get("slot_date", ""),
+        request.form.get("start_time", ""),
+        request.form.get("end_time", ""),
+    )
+    capacity = request.form.get("capacity", type=int)
+    location_or_link = request.form.get("location_or_link", "").strip()
+
+    if not slot_date or not start_time or not end_time or end_time <= start_time or not capacity or capacity < 1:
+        flash("Please enter valid slot details.", "danger")
+        return redirect(url_for("examiner_slots", edit_id=slot.id))
+
+    slot.slot_date = slot_date
+    slot.start_time = start_time
+    slot.end_time = end_time
+    slot.capacity = capacity
+    slot.location_or_link = location_or_link
+    update_slot_full_status(slot)
+    db.session.commit()
+    flash("Slot updated.", "success")
+    return redirect(url_for("examiner_slots"))
+
+
+@app.route("/examiner/slots/delete/<int:slot_id>", methods=["POST"])
+def examiner_delete_slot(slot_id):
+    deny = check_access("examiner")
+    if deny:
+        return deny
+
+    slot = db.session.get(Slot, slot_id)
+    if not slot or slot.examiner_id != session["user_id"]:
+        flash("Slot not found.", "danger")
+        return redirect(url_for("examiner_slots"))
+
+    active_bookings = Booking.query.filter(Booking.slot_id == slot.id, Booking.status != "Cancelled").count()
+    if slot.examination.booking_open or active_bookings > 0:
+        flash("Slots cannot be removed once booking has started or students have booked.", "warning")
+        return redirect(url_for("examiner_slots"))
+
+    db.session.delete(slot)
+    db.session.commit()
+    flash("Slot removed.", "info")
+    return redirect(url_for("examiner_slots"))
+
+
+@app.route("/examiner/results")
+def examiner_results():
+    deny = check_access("examiner")
+    if deny:
+        return deny
+
+    examiner_id = session["user_id"]
+    bookings = (
+        Booking.query.join(Slot)
+        .filter(Slot.examiner_id == examiner_id, Booking.status != "Cancelled")
+        .order_by(Slot.slot_date, Slot.start_time)
+        .all()
+    )
+    return render_template("results.html", bookings=bookings, evaluate_booking=None, existing_marks={})
+
+
+@app.route("/examiner/evaluate/<int:booking_id>", methods=["GET", "POST"])
+def examiner_evaluate(booking_id):
+    deny = check_access("examiner")
+    if deny:
+        return deny
+
+    examiner_id = session["user_id"]
+    booking = db.session.get(Booking, booking_id)
+    if not booking or booking.slot.examiner_id != examiner_id or booking.status == "Cancelled":
+        flash("You can only evaluate active students booked into your own slots.", "danger")
+        return redirect(url_for("examiner_results"))
+
+    rubrics = booking.examination.rubrics
+    if request.method == "POST":
+        if not rubrics:
+            flash("No rubrics defined for this examination.", "danger")
+            return redirect(url_for("examiner_results"))
+
+        awarded_by_rubric = {}
+        for rubric in rubrics:
+            mark = request.form.get(f"rubric_{rubric.id}", type=int)
+            if mark is None or mark < 0 or mark > rubric.max_marks:
+                flash(
+                    f"Marks for '{rubric.criterion_name}' must be between 0 and {rubric.max_marks}.",
+                    "danger",
+                )
+                return redirect(url_for("examiner_evaluate", booking_id=booking.id))
+            awarded_by_rubric[rubric.id] = mark
+
+        # Replace existing rubric marks cleanly so re-evaluations don't duplicate rows
+        EvaluationMark.query.filter_by(booking_id=booking.id).delete()
+        total_marks = 0
+        for rubric_id, mark in awarded_by_rubric.items():
+            db.session.add(EvaluationMark(booking_id=booking.id, rubric_id=rubric_id, marks_awarded=mark))
+            total_marks += mark
+
+        booking.total_marks = total_marks
+        booking.remarks = request.form.get("remarks", "").strip()
+        booking.status = "Evaluated"
+        db.session.commit()
+        flash(f"Saved evaluation for {booking.student.full_name} (Total: {total_marks}).", "success")
+        return redirect(url_for("examiner_results"))
+
+    existing_marks = {em.rubric_id: em.marks_awarded for em in booking.evaluation_marks}
+    bookings = (
+        Booking.query.join(Slot)
+        .filter(Slot.examiner_id == examiner_id, Booking.status != "Cancelled")
+        .order_by(Slot.slot_date, Slot.start_time)
+        .all()
+    )
+    return render_template(
+        "results.html",
+        bookings=bookings,
+        evaluate_booking=booking,
+        existing_marks=existing_marks,
+    )
 
 
 @app.route("/student")
@@ -681,7 +1044,193 @@ def student_dashboard():
     deny = check_access("student")
     if deny:
         return deny
-    return render_template("student.html")
+
+    student_id = session["user_id"]
+    now = datetime.now()
+    search_query = request.args.get("q", "").strip()
+
+    exam_query = Examination.query.join(Course)
+    if search_query:
+        pattern = f"%{search_query}%"
+        exam_query = exam_query.filter(
+            (Examination.title.ilike(pattern))
+            | (Course.code.ilike(pattern))
+            | (Course.name.ilike(pattern))
+        )
+    examinations = exam_query.order_by(Examination.created_at.desc()).all()
+
+    booking_history = (
+        Booking.query.filter_by(student_id=student_id)
+        .order_by(Booking.booked_at.desc())
+        .all()
+    )
+    upcoming_bookings = [b for b in booking_history if b.status == "Booked"]
+    booked_exam_ids = {b.examination_id for b in booking_history if b.status != "Cancelled"}
+    published_results_count = sum(
+        1 for b in booking_history if b.status == "Evaluated" and b.examination.results_published
+    )
+
+    return render_template(
+        "student.html",
+        now=now,
+        search_query=search_query,
+        examinations=examinations,
+        upcoming_bookings=upcoming_bookings,
+        booking_history=booking_history,
+        booked_exam_ids=booked_exam_ids,
+        published_results_count=published_results_count,
+    )
+
+
+@app.route("/student/slots")
+def student_slots():
+    deny = check_access("student")
+    if deny:
+        return deny
+
+    student_id = session["user_id"]
+    exam_id = request.args.get("exam_id", type=int)
+    search_query = request.args.get("q", "").strip().lower()
+
+    all_exams = Examination.query.join(Course).order_by(Course.code, Examination.title).all()
+    selected_exam = db.session.get(Examination, exam_id) if exam_id else None
+
+    slot_query = Slot.query.order_by(Slot.slot_date, Slot.start_time)
+    if selected_exam:
+        slot_query = slot_query.filter(Slot.examination_id == selected_exam.id)
+    all_slots = slot_query.all()
+
+    if search_query:
+        slots = [
+            s for s in all_slots
+            if search_query in s.examination.title.lower()
+            or search_query in s.examination.course.code.lower()
+            or search_query in s.examination.course.name.lower()
+            or search_query in s.examiner.full_name.lower()
+        ]
+    else:
+        slots = all_slots
+
+    active_bookings = Booking.query.filter(
+        Booking.student_id == student_id,
+        Booking.status != "Cancelled",
+    ).all()
+    booked_exam_ids = {b.examination_id for b in active_bookings}
+
+    return render_template(
+        "slots.html",
+        slots=slots,
+        all_exams=all_exams,
+        selected_exam=selected_exam,
+        booked_exam_ids=booked_exam_ids,
+        search_query=request.args.get("q", "").strip(),
+        now=datetime.now(),
+    )
+
+
+@app.route("/student/book/<int:slot_id>", methods=["POST"])
+def student_book_slot(slot_id):
+    deny = check_access("student")
+    if deny:
+        return deny
+
+    student_id = session["user_id"]
+    slot = db.session.get(Slot, slot_id)
+    if not slot:
+        flash("Slot not found.", "danger")
+        return redirect(url_for("student_slots"))
+
+    exam = slot.examination
+    if not exam.booking_open:
+        flash("Booking is currently closed for this examination.", "warning")
+        return redirect(url_for("student_slots", exam_id=exam.id))
+
+    if exam.booking_deadline and datetime.now() > exam.booking_deadline:
+        flash("The booking deadline for this examination has passed.", "warning")
+        return redirect(url_for("student_slots", exam_id=exam.id))
+
+    duplicate = Booking.query.filter(
+        Booking.student_id == student_id,
+        Booking.examination_id == exam.id,
+        Booking.status != "Cancelled",
+    ).first()
+    if duplicate:
+        flash("You already have an active booking for this examination.", "warning")
+        return redirect(url_for("student_slots", exam_id=exam.id))
+
+    update_slot_full_status(slot)
+    if slot.is_full:
+        db.session.commit()
+        flash("This slot has already reached full capacity.", "danger")
+        return redirect(url_for("student_slots", exam_id=exam.id))
+
+    new_booking = Booking(
+        student_id=student_id,
+        examination_id=exam.id,
+        slot_id=slot.id,
+        status="Booked",
+    )
+    db.session.add(new_booking)
+    db.session.flush()
+    update_slot_full_status(slot)
+    db.session.commit()
+
+    flash(
+        f"Booked slot on {slot.slot_date.strftime('%Y-%m-%d')} at {slot.start_time.strftime('%H:%M')}!",
+        "success",
+    )
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/student/bookings/cancel/<int:booking_id>", methods=["POST"])
+def student_cancel_booking(booking_id):
+    deny = check_access("student")
+    if deny:
+        return deny
+
+    booking = db.session.get(Booking, booking_id)
+    if not booking or booking.student_id != session["user_id"]:
+        flash("Booking not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    if booking.status != "Booked":
+        flash("Only active bookings can be cancelled.", "warning")
+        return redirect(url_for("student_dashboard"))
+
+    deadline = booking.examination.booking_deadline
+    if deadline and datetime.now() > deadline:
+        flash("Cancellation deadline has passed.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    booking.status = "Cancelled"
+    db.session.flush()
+    update_slot_full_status(booking.slot)
+    db.session.commit()
+
+    flash("Booking cancelled successfully.", "info")
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/student/results")
+def student_results():
+    deny = check_access("student")
+    if deny:
+        return deny
+
+    student_id = session["user_id"]
+    evaluated_bookings = (
+        Booking.query.filter_by(student_id=student_id, status="Evaluated")
+        .order_by(Booking.booked_at.desc())
+        .all()
+    )
+    published_bookings = [b for b in evaluated_bookings if b.examination.results_published]
+    pending_publish_count = len(evaluated_bookings) - len(published_bookings)
+
+    return render_template(
+        "results.html",
+        bookings=published_bookings,
+        pending_publish_count=pending_publish_count,
+    )
 
 
 if __name__ == "__main__":
