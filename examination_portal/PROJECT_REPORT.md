@@ -1,14 +1,14 @@
 # Examination Management Portal — Project Report (MAD-1)
 
 ## 1. Problem Statement & Overview
-Managing viva, oral, and practical examinations manually leads to scheduling clashes, overbooked time slots, inconsistent grading criteria, and delayed communication of marks. The **Examination Management Portal** solves this with a role-based web application supporting **Admin**, **Examiner**, and **Student** workflows using **Flask, SQLite, SQLAlchemy, Jinja2, and Bootstrap 5**, without relying on JavaScript for core functionality.
+Managing viva, oral, and practical examinations manually leads to scheduling clashes, overbooked time slots, inconsistent grading criteria, and delayed communication of marks. The **Examination Management Portal** solves this with a role-based web application supporting **Admin**, **Examiner**, and **Student** workflows using **Flask, SQLite, SQLAlchemy, Jinja2, HTML5, and CSS3**, without relying on JavaScript for core functionality.
 
 ---
 
 ## 2. Technology Stack & Architecture
 - **Backend:** Python 3, Flask, Werkzeug (`generate_password_hash`, `check_password_hash`)
 - **Database & ORM:** SQLite (`instance/portal.db`) via Flask-SQLAlchemy
-- **Frontend:** HTML5, Jinja2 template inheritance (`base.html`), Bootstrap 5 (CDN), minimal custom CSS (`static/style.css`)
+- **Frontend:** Semantic HTML5, Jinja2 template inheritance (`base.html`), modular CSS3 (`static/css/common.css`, `static/css/base.css`, and dedicated per-page CSS files)
 - **Session & Security:** Signed Flask `session` cookies for authentication, role checks (`check_access`), and password-recovery verification gating
 
 ---
@@ -58,7 +58,7 @@ erDiagram
 
 ## 5. Honest AI / LLM Usage Declaration
 This project was developed incrementally with an AI coding tutor/assistant used for:
-- Structuring the Flask application, SQLAlchemy models, and Bootstrap 5 templates.
+- Structuring the Flask application, SQLAlchemy models, HTML5/Jinja2 templates, and modular CSS files.
 - Explaining Flask routes, session management, hashing, and business-rule validations.
 - Designing automated test checks and drafting documentation outlines.
 

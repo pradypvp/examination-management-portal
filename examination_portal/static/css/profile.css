@@ -1,0 +1,15 @@
+.profile-container {
+    max-width: 520px;
+    margin: 20px auto;
+}
+
+.profile-card {
+    margin-bottom: 0;
+}
+
+.form-divider {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    margin: 18px 0;
+}
+

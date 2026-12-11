@@ -322,6 +322,7 @@ def admin_dashboard():
         "examinations": Examination.query.count(),
         "examiners": len(examiners),
         "pending_examiners": sum(1 for e in examiners if not e.is_approved),
+        "slots": Slot.query.count(),
         "students": User.query.filter_by(role="student").count(),
         "bookings": Booking.query.filter(Booking.status != "Cancelled").count(),
     }
@@ -819,8 +820,13 @@ def examiner_dashboard():
 
     my_slots = Slot.query.filter_by(examiner_id=examiner_id).all()
     slot_ids = [s.id for s in my_slots]
+    booked_students_count = 0
     pending_evaluations = 0
     if slot_ids:
+        booked_students_count = Booking.query.filter(
+            Booking.slot_id.in_(slot_ids),
+            Booking.status != "Cancelled",
+        ).count()
         pending_evaluations = Booking.query.filter(
             Booking.slot_id.in_(slot_ids),
             Booking.status == "Booked",
@@ -830,6 +836,7 @@ def examiner_dashboard():
         "examiner.html",
         assigned_exams=assigned_exams,
         total_slots=len(my_slots),
+        booked_students_count=booked_students_count,
         pending_evaluations=pending_evaluations,
     )
 
@@ -1231,6 +1238,52 @@ def student_results():
         bookings=published_bookings,
         pending_publish_count=pending_publish_count,
     )
+
+
+@app.route("/student/profile", methods=["GET", "POST"])
+def student_profile():
+    deny = check_access("student")
+    if deny:
+        return deny
+
+    user = db.session.get(User, session["user_id"])
+    if not user:
+        session.clear()
+        flash("Account not found.", "danger")
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not full_name or not email:
+            flash("Full name and email are required.", "danger")
+            return redirect(url_for("student_profile"))
+
+        duplicate = User.query.filter(User.email == email, User.id != user.id).first()
+        if duplicate:
+            flash("Another account already uses that email.", "danger")
+            return redirect(url_for("student_profile"))
+
+        if new_password or confirm_password:
+            if len(new_password) < 4:
+                flash("New password must be at least 4 characters long.", "danger")
+                return redirect(url_for("student_profile"))
+            if new_password != confirm_password:
+                flash("New passwords do not match.", "danger")
+                return redirect(url_for("student_profile"))
+            user.password_hash = generate_password_hash(new_password)
+
+        user.full_name = full_name
+        user.email = email
+        session["user_name"] = user.full_name
+        db.session.commit()
+        flash("Profile updated successfully.", "success")
+        return redirect(url_for("student_profile"))
+
+    return render_template("profile.html", user=user)
 
 
 if __name__ == "__main__":

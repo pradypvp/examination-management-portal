@@ -1,6 +1,6 @@
 # Examination Management Portal (MAD-1)
 
-A beginner-friendly full-stack web application built with **Python, Flask, SQLite, SQLAlchemy, HTML, Jinja2, Bootstrap 5, and CSS** (no JavaScript required for core functionality).
+A beginner-friendly full-stack web application built with **Python, Flask, SQLite, SQLAlchemy, HTML5, Jinja2, and CSS3** (no JavaScript required for core functionality).
 
 ---
 
@@ -28,6 +28,7 @@ A beginner-friendly full-stack web application built with **Python, Flask, SQLit
   - Book available slots (prevents duplicate exam bookings and respects slot capacity)
   - Cancel active bookings before the deadline
   - View examination schedule, booking history, and published results with rubric breakdowns
+  - Edit profile details and optionally update password
 
 ---
 
@@ -70,7 +71,21 @@ examination_portal/
 ├── instance/
 │   └── portal.db
 ├── static/
-│   └── style.css
+│   └── css/
+│       ├── common.css
+│       ├── base.css
+│       ├── admin.css
+│       ├── examiner.css
+│       ├── student.css
+│       ├── login.css
+│       ├── register.css
+│       ├── forgot_password.css
+│       ├── reset_password.css
+│       ├── courses.css
+│       ├── examinations.css
+│       ├── slots.css
+│       ├── results.css
+│       └── profile.css
 └── templates/
     ├── base.html
     ├── login.html
@@ -83,6 +98,7 @@ examination_portal/
     ├── courses.html
     ├── examinations.html
     ├── slots.html
-    └── results.html
+    ├── results.html
+    └── profile.html
 ```
 

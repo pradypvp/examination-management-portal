@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile - Exam Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-container">
+    <header class="section-header">
+        <h2 class="page-title">Edit Profile</h2>
+        <a href="{{ url_for('student_dashboard') }}" class="secondary-button small-button">Back to Dashboard</a>
+    </header>
+
+    <section class="section-card profile-card">
+        <form method="POST" action="{{ url_for('student_profile') }}">
+            <div class="form-group">
+                <label for="full_name" class="form-label">Full Name</label>
+                <input type="text" class="form-input" id="full_name" name="full_name" value="{{ user.full_name }}" required>
+            </div>
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-input" id="email" name="email" value="{{ user.email }}" required>
+            </div>
+
+            <hr class="form-divider">
+
+            <div class="form-group">
+                <label for="new_password" class="form-label">New Password (Optional)</label>
+                <input type="password" class="form-input" id="new_password" name="new_password" minlength="4" placeholder="Leave blank to keep current password">
+            </div>
+            <div class="form-group">
+                <label for="confirm_password" class="form-label">Confirm New Password</label>
+                <input type="password" class="form-input" id="confirm_password" name="confirm_password" minlength="4" placeholder="Repeat new password">
+            </div>
+
+            <div class="button-row">
+                <button type="submit" class="primary-button full-width-button">Save Profile</button>
+            </div>
+        </form>
+    </section>
+</section>
+{% endblock %}
+
