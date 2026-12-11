@@ -140,6 +140,57 @@
         {% endif %}
     </section>
 
+    <section class="section-card">
+        <div class="section-toolbar">
+            <h3 class="section-title">Available Examination Slots</h3>
+            <a href="{{ url_for('student_slots') }}" class="outline-button small-button">View All Slots</a>
+        </div>
+        {% if available_slots %}
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Examination</th>
+                            <th>Date &amp; Time</th>
+                            <th>Examiner</th>
+                            <th>Location / Link</th>
+                            <th>Seats Left</th>
+                            <th class="actions-cell">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for slot in available_slots %}
+                            {% set active_count = slot.bookings | selectattr('status', 'ne', 'Cancelled') | list | length %}
+                            {% set seats_left = slot.capacity - active_count %}
+                            <tr>
+                                <td>
+                                    <strong>{{ slot.examination.title }}</strong>
+                                    <div class="small-text muted-text">{{ slot.examination.course.code }} - {{ slot.examination.course.name }}</div>
+                                </td>
+                                <td class="small-text">
+                                    {{ slot.slot_date.strftime('%Y-%m-%d') }}<br>
+                                    {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
+                                </td>
+                                <td>{{ slot.examiner.full_name }}</td>
+                                <td class="small-text">{{ slot.location_or_link or '-' }}</td>
+                                <td>
+                                    <span class="status-badge badge-success">{{ seats_left }} / {{ slot.capacity }}</span>
+                                </td>
+                                <td class="actions-cell">
+                                    <form method="POST" action="{{ url_for('student_book_slot', slot_id=slot.id) }}" class="inline-form">
+                                        <button type="submit" class="primary-button small-button">Book Slot</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="muted-text">No open slots currently available for your unbooked examinations.</p>
+        {% endif %}
+    </section>
+
     <section class="section-card booking-history-section">
         <h3 class="section-title">Booking History</h3>
         {% if booking_history %}

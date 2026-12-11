@@ -1077,11 +1077,21 @@ def student_dashboard():
         1 for b in booking_history if b.status == "Evaluated" and b.examination.results_published
     )
 
+    all_slots = Slot.query.join(Examination).order_by(Slot.slot_date, Slot.start_time).all()
+    available_slots = [
+        s for s in all_slots
+        if not s.is_full
+        and s.examination.booking_open
+        and (not s.examination.booking_deadline or now <= s.examination.booking_deadline)
+        and s.examination_id not in booked_exam_ids
+    ]
+
     return render_template(
         "student.html",
         now=now,
         search_query=search_query,
         examinations=examinations,
+        available_slots=available_slots,
         upcoming_bookings=upcoming_bookings,
         booking_history=booking_history,
         booked_exam_ids=booked_exam_ids,
